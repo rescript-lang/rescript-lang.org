@@ -12,7 +12,7 @@ ReScript was created by [Hongbo Zhang](https://github.com/bobzhang), whose found
 
 ## ReScript 13
 
-The target for ReScript 13 is **Q4 2026**. This roadmap describes the intended outcomes of the release rather than tracking the day-to-day status of individual changes.
+The target for the ReScript 13 release is **Q1 2027**, with the beta phase starting in December 2026. This roadmap describes the intended outcomes of the release rather than tracking the day-to-day status of individual changes.
 
 The main areas of focus are:
 
@@ -20,21 +20,31 @@ The main areas of focus are:
 
 Compiler-generated source maps, with linked, inline, and hidden modes, will make generated JavaScript easier to debug. Tools that consume source maps will be able to relate stack traces and runtime performance profiles back to their original ReScript source.
 
-### Faster, Observable Builds
+### Faster Builds, Without the Legacy Build System
 
-ReScript 13 completes the transition to the native Rewatch build system and removes the legacy Ninja-based builder.
+The build system introduced as the default in ReScript 12 (codenamed Rewatch) becomes the only one in ReScript 13: support for the legacy Ninja-based builder is removed. Projects that already use the default build system in ReScript 12 do not need to change their build configuration.
 
-The build scheduler uses a work-stealing dependency-graph dispatcher ordered by critical-path priority. This avoids waiting for the slowest file in each compilation wave and makes better use of the available CPU cores. The build system also focuses on reliable monorepo builds, production-only builds, feature-gated source directories, and a better watch-mode experience.
+The build system and the compiler are now a single binary, so modules are compiled in-process on several CPU cores instead of spawning a compiler process per file.
 
-OpenTelemetry tracing through OTLP exposes initialization, dependency discovery, parsing, per-file compilation, and post-build work. This provides a modern path for investigating build performance after the removal of the legacy `bstracing` tool.
+Build output moves from `lib/bs` and `lib/ocaml` into one flat `lib/rescript` directory per package, without copies of the sources or generated JavaScript. The build system also focuses on reliable monorepo builds, production-only builds, feature-gated source directories, and a better watch-mode experience.
 
-### TypeScript Declarations
+A lot of fine-tuning has also gone into the performance of the compiler itself, from type checking to code generation, so builds should be faster overall. For example, modules with many JSX elements compile up to 10× faster, and several cases with quadratic compile time, such as large list literals or `let rec` groups, are now linear.
 
-Direct TypeScript declaration (`.d.ts`) generation in the compiler will make ReScript libraries easier to consume from TypeScript without requiring a separate type-information parsing pipeline. The focus is declaration output for ReScript-generated JavaScript, not compiling ReScript to TypeScript source.
+### Cross-Module Inlining with `@inline`
+
+`@inline` functions are inlined into every module that calls them, not only their own. Many small standard-library functions are marked `@inline`, so calls such as `Option.isSome`, `Option.getOr`, `Array.reduce`, or the `Result` combinators compile to the JavaScript they run instead of a function call. A new warning tells you when an exported `@inline` function cannot be inlined in other modules, and why.
 
 ### JavaScript-Style Control Flow
 
-ReScript 13 adds `for...of` and `for await...of` loops for iterables and async iterables. Loops also support `break` and `continue`, making common JavaScript control-flow patterns available without dropping down to bindings or helper functions.
+ReScript 13 adds `for...of` and `for await...of` loops for iterables and async iterables. Loops also support `break` and `continue`, and `try` gains a `finally` block, making common JavaScript control-flow patterns available without dropping down to bindings or helper functions.
+
+### Better JavaScript Interop
+
+- Untagged variants can match on JavaScript classes and opaque types with `@instanceOf` and `@typeOf`, so values like `File`, `Blob`, or `Symbol` can be variant cases.
+- First-class, type-safe tagged-template functions.
+- Inline record types in external definitions.
+- `Temporal` bindings in the standard library.
+- Nested components such as `<Sidebar.Provider />` work as React Server Components client references.
 
 ### More JavaScript-Aligned Language Features
 
@@ -42,10 +52,13 @@ The ReScript 13 language direction also includes:
 
 - dictionary spreads
 - record rest destructuring
-- inline record types in external definitions
-- first-class, type-safe tagged-template functions
+- `$` in identifiers, e.g. `let count$ = signal(0)`
 
-ReScript 13 also removes deprecated configuration, syntax, and standard-library APIs, defaults the module system to ES modules, and raises the minimum supported Node.js version to 22.
+### Other Improvements
+
+Pattern matching gains int range patterns, such as `200 .. 299` for HTTP success codes.
+
+Error messages improve as well, for example signature mismatches now show only the items that differ, in ReScript syntax.
 
 ## Follow Development
 
