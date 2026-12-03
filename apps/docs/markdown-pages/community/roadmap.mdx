@@ -65,6 +65,22 @@ The generated JavaScript gets leaner: untagged variant switches test literals an
 
 Beyond new features, a large share of the work on ReScript 13 went into correctness. The compiler keeps JavaScript's evaluation order in more places, such as spreads and external arguments, closes type holes in record spreads and coercions, and rejects code it previously compiled to invalid JavaScript. The formatter also keeps comments and attributes it used to drop or misplace.
 
+## Beyond ReScript 13
+
+Some larger efforts will not be part of the ReScript 13 release but are already being explored. They are listed roughly in the order we expect them to land.
+
+### Generator Functions
+
+Generator functions are in the design phase. They would let you write generators and async generators directly in ReScript, complementing the `for...of` and `for await...of` loops that ReScript 13 introduces. They are planned to follow soon after the ReScript 13 release.
+
+### TypeScript Declarations
+
+Direct TypeScript declaration (`.d.ts`) generation in the compiler would make ReScript libraries easier to consume from TypeScript, without requiring a separate type-information parsing pipeline. The focus is declaration output for ReScript-generated JavaScript, not compiling ReScript to TypeScript source.
+
+### Compile-Time Code Generation
+
+Further out, we are looking into compile-time evaluation and macros in ReScript itself, as a more integrated alternative to PPXs for deriving code and extending the language.
+
 ## Follow Development
 
 For the latest details, follow the [ReScript 13 compiler changelog](https://github.com/rescript-lang/rescript/blob/master/CHANGELOG.md), the [development section of the ReScript forum](https://forum.rescript-lang.org/c/development), and the [ReScript blog](/blog).
