@@ -22,13 +22,13 @@ Compiler-generated source maps, with linked, inline, and hidden modes, will make
 
 ### Faster Builds, Without the Legacy Build System
 
-The build system introduced as the default in ReScript 12 (codenamed Rewatch) becomes the only one in ReScript 13: support for the legacy Ninja-based builder is removed. Projects that already use the default build system in ReScript 12 do not need to change their build configuration.
+The build system introduced as the default in ReScript 12 (codenamed Rewatch) becomes the only one in ReScript 13: support for the legacy Ninja-based builder is removed. Projects that already use Rewatch in ReScript 12 do not need to switch builders. Projects that relied on CommonJS being the default module system need to set it explicitly, since ReScript 13 defaults to ES modules.
 
 The build system and the compiler are now a single binary, so modules are compiled in-process on several CPU cores instead of spawning a compiler process per file.
 
 Build output moves from `lib/bs` and `lib/ocaml` into one flat `lib/rescript` directory per package, without copies of the sources or generated JavaScript. The build system also focuses on reliable monorepo builds, production-only builds, feature-gated source directories, and a better watch-mode experience.
 
-A lot of fine-tuning has also gone into the performance of the compiler itself, from type checking to code generation, so builds should be faster overall. For example, modules with many JSX elements compile up to 10× faster, and several cases with quadratic compile time, such as large list literals or `let rec` groups, are now linear.
+A lot of fine-tuning has also gone into the performance of the compiler itself, from type checking to code generation, so builds should be faster overall. For example, modules with many JSX elements compile up to 10× faster, code generation for large list literals is now linear instead of quadratic, and so is dependency discovery for large `let rec` groups.
 
 ### Cross-Module Inlining with `@inline`
 
