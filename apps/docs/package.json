@@ -82,7 +82,7 @@
     "@vitest/browser-playwright": "^5.0.0",
     "auto-image-converter": "^2.2.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "cypress": "^15.13.1",
+    "cypress": "^15.21.2",
     "cypress-real-events": "^1.15.1",
     "dotenv": "^16.6.1",
     "jsdom": "^26.1.0",
