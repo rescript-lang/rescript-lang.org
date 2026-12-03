@@ -79,7 +79,7 @@ Direct TypeScript declaration (`.d.ts`) generation in the compiler would make Re
 
 ### Compile-Time Code Generation
 
-Further out, we are looking into compile-time evaluation and macros in ReScript itself, as a more integrated alternative to PPXs for deriving code and extending the language.
+Further out, we are looking into compile-time macros written in ReScript itself: one mechanism for what PPXs do today, such as deriving code, that can also ask the type checker about types. The [compile-time macros RFC](https://submodule.nl/rescript/comptime/) explores this design with live, editable examples, prototyped on an experimental Rust port of the compiler.
 
 ## Follow Development
 
