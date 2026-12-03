@@ -41,6 +41,7 @@ ReScript 13 adds `for...of` and `for await...of` loops for iterables and async i
 ### Better JavaScript Interop
 
 - Untagged variants can match on JavaScript classes and opaque types with `@instanceOf` and `@typeOf`, so values like `File`, `Blob`, or `Symbol` can be variant cases.
+- Types bound to the same JavaScript class with `@instanceOf` can be coerced with `:>`, also to their declared superclasses. Packages that bind the same class separately, such as a DOM element in two binding libraries, can exchange values without `Obj.magic`.
 - First-class, type-safe tagged-template functions.
 - Inline record types in external definitions.
 - `Temporal` bindings in the standard library.
@@ -59,6 +60,10 @@ The ReScript 13 language direction also includes:
 Pattern matching gains int range patterns, such as `200 .. 299` for HTTP success codes.
 
 Error messages improve as well, for example signature mismatches now show only the items that differ, in ReScript syntax.
+
+The generated JavaScript gets leaner: untagged variant switches test literals and `typeof` before any `instanceof`, matching `Some(x)` emits less code, and creating a nested `None` no longer allocates.
+
+Beyond new features, a large share of the work on ReScript 13 went into correctness. The compiler keeps JavaScript's evaluation order in more places, such as spreads and external arguments, closes type holes in record spreads and coercions, and rejects code it previously compiled to invalid JavaScript. The formatter also keeps comments and attributes it used to drop or misplace.
 
 ## Follow Development
 
