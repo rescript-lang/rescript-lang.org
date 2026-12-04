@@ -73,6 +73,10 @@ Some larger efforts will not be part of the ReScript 13 release but are already 
 
 Generator functions are in the design phase. They would let you write generators and async generators directly in ReScript, complementing the `for...of` and `for await...of` loops that ReScript 13 introduces. They are planned to follow soon after the ReScript 13 release.
 
+### A New Language Server and VS Code Extension
+
+A new language server is being built as part of the compiler itself, so that editor features share the compiler's own understanding of a project. It will ship together with a new VS Code extension, `rescript-vscode-next`, published under a namespace verified with rescript-lang.org so it is clear the extension comes from the ReScript team.
+
 ### TypeScript Declarations
 
 Direct TypeScript declaration (`.d.ts`) generation in the compiler would make ReScript libraries easier to consume from TypeScript, without requiring a separate type-information parsing pipeline. The focus is declaration output for ReScript-generated JavaScript, not compiling ReScript to TypeScript source.
