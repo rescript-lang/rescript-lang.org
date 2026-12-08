@@ -133,10 +133,13 @@ fn code<'a>(
     highlight: usize,
     warn: bool,
 ) -> Svgr<'a> {
-    let h = 63. + row * lines.len() as f32 + 13.;
+    let header = 40.;
+    let top_padding = 22.;
+    let first_baseline = header + top_padding + size as f32;
+    let h = first_baseline + row * lines.len().saturating_sub(1) as f32 + 31.;
     let rail = if warn { FIRE } else { TEAL };
     let rows = lines.iter().enumerate().take(shown).map(|(i, line)| {
-        let yy = y + 67. + i as f32*row;
+        let yy = y + first_baseline + i as f32*row;
         let hi = if i==highlight {1.0} else {0.0};
         let chunks = tokens(line).into_iter().map(|(t,c,col)|
             text(t,x+39.+col as f32*size as f32*0.6001,yy,size,c,MONO,400)
@@ -152,7 +155,7 @@ fn code<'a>(
     svgr!(
         <g>
             <rect x={x} y={y} width={w} height={h} rx="14" fill={PANEL} stroke={RULE} stroke-width="1.5"/>
-            <line x1={x} x2={x+w} y1={y+40.} y2={y+40.} stroke={RULE} />
+            <line x1={x} x2={x+w} y1={y+header} y2={y+header} stroke={RULE} />
             <circle cx={x+22.} cy={y+20.} r="4" fill={FIRE} />
             {text(file,x+38.,y+25.,14,MUTED,MONO,400)}
             {rows}
@@ -317,8 +320,7 @@ fn scene<'a>(n: usize, t: f32) -> Svgr<'a> {
             true,
         ),
         6 => code("ReScript", CALLER, 104., 213., 1072., 54., 35, 4, 2, true),
-        7 if t < 3.4 => center("Inside a block.", 385., 79, PAPER, TITLE),
-        7 => center("Custom variant? Use switch.", 385., 72, PAPER, TITLE),
+        7 => center("Result and Option only.", 385., 76, PAPER, TITLE),
         _ => title_card(t, true),
     }
 }

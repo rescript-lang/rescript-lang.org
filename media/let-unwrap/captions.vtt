@@ -33,12 +33,9 @@ No extra helper call.
 00:00:36.733 --> 00:00:41.113
 The caller still has to handle the Error.
 
-00:00:41.688 --> 00:00:45.085
-Use let unwrap inside a block, with option or result.
+00:00:41.688 --> 00:00:44.382
+let? works only with Result and Option.
 
-00:00:45.090 --> 00:00:47.113
-For your own variants, keep the switch.
-
-00:00:47.688 --> 00:00:50.583
+00:00:44.957 --> 00:00:47.852
 Unwrap the happy path. Keep the error. Move on.
 
