@@ -101,9 +101,6 @@ const timestamp = (seconds) => {
 };
 const vtt = "WEBVTT\n\n" + captions.map(([start, end, text]) =>
   `${timestamp(start)} --> ${timestamp(end)}\n${text}\n\n`).join("");
-const rust = `pub const CUTS: [f32; ${cuts.length}] = [${cuts.map((n) => n.toFixed(3)).join(", ")}];\n`
-  + "pub const CAPTIONS: &[(f32, f32, &str)] = &[\n"
-  + captions.map(([start, end, text]) => `    (${start.toFixed(3)}, ${end.toFixed(3)}, ${JSON.stringify(text)}),\n`).join("")
-  + "];\n";
+const rust = `pub const CUTS: [f32; ${cuts.length}] = [${cuts.map((n) => n.toFixed(3)).join(", ")}];\n`;
 await Promise.all([writeFile(path("captions.vtt"), vtt), writeFile(path("src/timings.rs"), rust)]);
 console.log(`Rendered ${tail.toFixed(2)} seconds of narration across ${script.length} scenes.`);

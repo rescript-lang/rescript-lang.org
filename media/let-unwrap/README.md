@@ -24,10 +24,20 @@ cargo run --locked --release -- frame 15s -o frames
 cargo run --locked --release -- render 12s..20s --draft -o clip.mp4
 ```
 
+## Optional captions
+
+The plain render has no on-screen captions. Players that support external captions can load `captions.vtt` on demand. To embed the same track without burning it into the picture:
+
+```sh
+ffmpeg -i let-unwrap.mp4 -i captions.vtt -map 0:v:0 -map 0:a:0 -map 1:s:0 \
+  -c:v copy -c:a copy -c:s mov_text -metadata:s:s:0 language=eng \
+  -disposition:s:0 0 -movflags +faststart let-unwrap-captioned.mp4
+```
+
 ## Edit
 
 - `src/main.rs`: shots, SVG animation, palette, and on-screen code.
-- `script.json`: narration and caption copy. The video already burns in captions; `captions.vtt` is the optional separate track.
+- `script.json`: narration and caption copy. The frames leave captions off the picture. `captions.vtt` is the separate English track.
 - `src/timings.rs`: cuts and caption cues. To regenerate the narration, captions and pulse, install Node.js 22+ and FFmpeg, then run `npm ci --ignore-scripts && npm run audio`. This uses Kokoro on the CPU and downloads its model on first use. To use a local model directory, set `KOKORO_MODEL`. The narration says “let unwrap”; the title and code still use `let?`.
 - `demo/`: the ReScript example and JS checks. Verified both Result and Option paths against a compiler preview. The JS panel is an excerpt of that compiler's actual output.
 - Palette and mark from [rescript-lang.org](https://rescript-lang.org/). Inter, DM Sans, and JetBrains Mono font licenses and the Kokoro voice attribution are in `licenses/`. The pulse and transitions were synthesized for this project.
