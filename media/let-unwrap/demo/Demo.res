@@ -14,8 +14,10 @@ let getUser = async id => {
   Ok(user)
 }
 
-let activeUsers = ["Ada", "Grace"]
-let getName = index => {
-  let? Some(name) = activeUsers->Array.get(index)
-  Some(name)
+type contact = {emails: array<string>}
+
+let getEmail = (contacts, i) => {
+  let? Some(contact) = contacts[i]
+  let? Some(email) = contact.emails[0]
+  Some(email->String.toLowerCase)
 }

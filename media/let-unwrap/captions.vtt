@@ -21,21 +21,24 @@ If decoding fails, that error goes straight back to the caller.
 00:00:22.998 --> 00:00:24.886
 The active check never runs.
 
-00:00:25.461 --> 00:00:29.971
-Some gives you the name. None returns right there.
+00:00:25.461 --> 00:00:29.802
+With Option, look up a contact, then their first email.
 
-00:00:30.546 --> 00:00:34.588
+00:00:29.807 --> 00:00:31.513
+Either lookup can return None.
+
+00:00:32.088 --> 00:00:36.130
 What the compiler emits: a tag check and a return.
 
-00:00:34.593 --> 00:00:36.158
+00:00:36.135 --> 00:00:37.700
 No extra helper call.
 
-00:00:36.733 --> 00:00:41.113
+00:00:38.275 --> 00:00:42.655
 The caller still has to handle the Error.
 
-00:00:41.688 --> 00:00:44.382
+00:00:43.230 --> 00:00:45.924
 let? works only with Result and Option.
 
-00:00:44.957 --> 00:00:47.852
+00:00:46.499 --> 00:00:49.394
 Unwrap the happy path. Keep the error. Move on.
 

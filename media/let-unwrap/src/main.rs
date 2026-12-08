@@ -50,9 +50,10 @@ const UNWRAP: &[&str] = &[
     "}",
 ];
 const OPTION: &[&str] = &[
-    "let getName = index => {",
-    "  let? Some(name) = activeUsers->Array.get(index)",
-    "  Some(name)",
+    "let getEmail = (contacts, i) => {",
+    "  let? Some(contact) = contacts[i]",
+    "  let? Some(email) = contact.emails[0]",
+    "  Some(email->String.toLowerCase)",
     "}",
 ];
 const JAVASCRIPT: &[&str] = &[
@@ -299,12 +300,18 @@ fn scene<'a>(n: usize, t: f32) -> Svgr<'a> {
             "ReScript",
             OPTION,
             104.,
-            213.,
+            182.,
             1072.,
             54.,
             31,
-            4,
-            if t < 3.5 { 1 } else { usize::MAX },
+            5,
+            if t < 2.45 {
+                1
+            } else if t < 4.7 {
+                2
+            } else {
+                3
+            },
             false,
         ),
         5 => code(
