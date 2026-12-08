@@ -1,0 +1,11 @@
+[
+  [["Still writing a switch for every result?", "Still writing a switch for every Result?"], ["Three calls. Three error branches. One staircase.", "Three calls. Three error branches. One staircase."]],
+  [["Meet let question mark. It matches a value and takes the early exit for you.", "Meet let?. Match a value, then take the early exit."]],
+  [["Start with an okay from fetch user. Then decode it, and check that the user is active.", "Fetch the user. Decode it. Check it’s active."], ["The happy path stays flat.", "The happy path stays flat."]],
+  [["Now make decoding fail. That same error goes straight back to the caller.", "Decode fails. The same Error goes back to the caller."], ["The active check never runs.", "The active check never runs."]],
+  [["Options work too. Some gives you the name. None returns right there.", "Some gives you the name. None returns right there."]],
+  [["And this is actual generated JavaScript. A tag check. A return. No extra helper call.", "Actual generated JS: a tag check and a return."]],
+  [["Your caller still has to handle the error. The type checker makes sure of that.", "The caller still handles the Error."]],
+  [["Use it in a block with option or result. For your own variants, keep the switch.", "Use it in a block with option or result. Custom variant? Use switch."]],
+  [["Unwrap the happy path. Keep the error. Move on.", "Unwrap the happy path. Keep the error. Move on."]]
+]
