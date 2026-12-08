@@ -1,11 +1,11 @@
 [
-  [["Still writing a switch for every result?", "Still writing a switch for every Result?"], ["Three calls. Three error branches. One staircase.", "Three calls. Three error branches. One staircase."]],
-  [["Meet let question mark. It matches a value and takes the early exit for you.", "Meet let?. Match a value, then take the early exit."]],
-  [["Start with an okay from fetch user. Then decode it, and check that the user is active.", "Fetch the user. Decode it. Check it’s active."], ["The happy path stays flat.", "The happy path stays flat."]],
-  [["Now make decoding fail. That same error goes straight back to the caller.", "Decode fails. The same Error goes back to the caller."], ["The active check never runs.", "The active check never runs."]],
-  [["Options work too. Some gives you the name. None returns right there.", "Some gives you the name. None returns right there."]],
-  [["And this is actual generated JavaScript. A tag check. A return. No extra helper call.", "Actual generated JS: a tag check and a return."]],
-  [["Your caller still has to handle the error. The type checker makes sure of that.", "The caller still handles the Error."]],
-  [["Use it in a block with option or result. For your own variants, keep the switch.", "Use it in a block with option or result. Custom variant? Use switch."]],
-  [["Unwrap the happy path. Keep the error. Move on.", "Unwrap the happy path. Keep the error. Move on."]]
+  [["Every one of these calls can fail. So why does the happy path look like a staircase?", "Every call can fail. Why does the happy path look like a staircase?"]],
+  [["That's what let unwrap is for. If the pattern matches, keep going.", "That’s what let unwrap is for. If the pattern matches, keep going."], ["If it doesn't, return the value right there.", "If it doesn’t, return the value right there."]],
+  [["Fetch the user, decode the response, and check if they're active.", "Fetch the user, decode the response, and check if they’re active."], ["Same three steps, all at the same indentation.", "Same three steps, all at the same indentation."]],
+  [["Let's say decoding fails. That error goes straight back to the caller.", "If decoding fails, that error goes straight back to the caller."], ["So the active check never runs.", "The active check never runs."]],
+  [["It works with options, too. Some gives you the name; none returns right there.", "Some gives you the name. None returns right there."]],
+  [["Here's what the compiler actually emits: a tag check and a return.", "What the compiler emits: a tag check and a return."], ["No extra helper call.", "No extra helper call."]],
+  [["The error hasn't vanished. Anyone calling get user still has to handle it.", "The caller still has to handle the Error."]],
+  [["Use let unwrap inside a block, with option or result.", "Use let unwrap inside a block, with option or result."], ["For your own variants, keep the switch.", "For your own variants, keep the switch."]],
+  [["Unwrap the happy path, keep the error, and move on.", "Unwrap the happy path. Keep the error. Move on."]]
 ]

@@ -357,7 +357,7 @@ impl Video for LetVideo {
         Duration::Seconds(CUTS[9])
     }
     fn audio(&self) -> AudioMap<'_> {
-        AudioMap::from([AudioTrack::new("voice-and-pulse.mp3", Second(0.)..Eof)])
+        AudioMap::from([AudioTrack::new("voice-and-pulse.mp3", Second(0.)..Eof).gain_db(3.4)])
     }
     fn render_frame<'a>(&'a self, frame: Frame, _ctx: &FFramesContext<'a, '_>) -> Svgr<'a> {
         let t = frame.seconds() as f32;

@@ -1,38 +1,44 @@
 WEBVTT
 
-00:00:00.385 --> 00:00:02.816
-Still writing a switch for every Result?
+00:00:00.275 --> 00:00:04.992
+Every call can fail. Why does the happy path look like a staircase?
 
-00:00:02.821 --> 00:00:06.482
-Three calls. Three error branches. One staircase.
+00:00:05.567 --> 00:00:09.243
+That’s what let unwrap is for. If the pattern matches, keep going.
 
-00:00:07.107 --> 00:00:12.103
-Meet let?. Match a value, then take the early exit.
+00:00:09.248 --> 00:00:11.651
+If it doesn’t, return the value right there.
 
-00:00:12.728 --> 00:00:18.433
-Fetch the user. Decode it. Check it’s active.
+00:00:12.226 --> 00:00:15.771
+Fetch the user, decode the response, and check if they’re active.
 
-00:00:18.438 --> 00:00:20.311
-The happy path stays flat.
+00:00:15.776 --> 00:00:18.656
+Same three steps, all at the same indentation.
 
-00:00:20.936 --> 00:00:25.317
-Decode fails. The same Error goes back to the caller.
+00:00:19.231 --> 00:00:22.993
+If decoding fails, that error goes straight back to the caller.
 
-00:00:25.322 --> 00:00:27.184
+00:00:22.998 --> 00:00:24.886
 The active check never runs.
 
-00:00:27.809 --> 00:00:31.899
+00:00:25.461 --> 00:00:29.971
 Some gives you the name. None returns right there.
 
-00:00:32.524 --> 00:00:38.333
-Actual generated JS: a tag check and a return.
+00:00:30.546 --> 00:00:34.588
+What the compiler emits: a tag check and a return.
 
-00:00:38.958 --> 00:00:43.351
-The caller still handles the Error.
+00:00:34.593 --> 00:00:36.158
+No extra helper call.
 
-00:00:43.976 --> 00:00:49.042
-Use it in a block with option or result. Custom variant? Use switch.
+00:00:36.733 --> 00:00:41.113
+The caller still has to handle the Error.
 
-00:00:49.667 --> 00:00:52.922
+00:00:41.688 --> 00:00:45.085
+Use let unwrap inside a block, with option or result.
+
+00:00:45.090 --> 00:00:47.113
+For your own variants, keep the switch.
+
+00:00:47.688 --> 00:00:50.583
 Unwrap the happy path. Keep the error. Move on.
 

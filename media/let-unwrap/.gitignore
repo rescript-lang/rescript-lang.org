@@ -2,3 +2,5 @@
 /frames/
 /mix.wav
 /*.mp4
+/node_modules/
+/.cache/

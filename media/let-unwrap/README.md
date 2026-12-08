@@ -28,8 +28,8 @@ cargo run --locked --release -- render 12s..20s --draft -o clip.mp4
 
 - `src/main.rs`: shots, SVG animation, palette, and on-screen code.
 - `script.json`: narration and caption copy. The video already burns in captions; `captions.vtt` is the optional separate track.
-- `src/timings.rs`: cuts and caption cues. `make_audio.py` regenerates these and the WAV mix if the script changes. It takes the path to the Piper `en_US-ljspeech-medium.onnx` model (and its adjacent JSON config); install `piper-tts` and `numpy` to run it. Encode the WAV to `media/voice-and-pulse.mp3` with FFmpeg using `ffmpeg -i mix.wav -ar 44100 -b:a 96k media/voice-and-pulse.mp3`.
+- `src/timings.rs`: cuts and caption cues. To regenerate the narration, captions and pulse, install Node.js 22+ and FFmpeg, then run `npm ci --ignore-scripts && npm run audio`. This uses Kokoro on the CPU and downloads its model on first use. To use a local model directory, set `KOKORO_MODEL`. The narration says “let unwrap”; the title and code still use `let?`.
 - `demo/`: the ReScript example and JS checks. Verified both Result and Option paths against a compiler preview. The JS panel is an excerpt of that compiler's actual output.
-- Palette and mark from [rescript-lang.org](https://rescript-lang.org/). Inter, DM Sans, and JetBrains Mono font licenses and the Piper model card are in `licenses/`. The pulse and transitions were synthesized for this project.
+- Palette and mark from [rescript-lang.org](https://rescript-lang.org/). Inter, DM Sans, and JetBrains Mono font licenses and the Kokoro voice attribution are in `licenses/`. The pulse and transitions were synthesized for this project.
 
 Do not commit the rendered MP4 or build output. The source project is independent of the docs build.
