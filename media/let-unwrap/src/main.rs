@@ -174,20 +174,80 @@ fn center<'a>(s: &'a str, y: f32, size: usize, color: &'a str, font: &'a str) ->
     svgr!(<text x="640" y={y} text-anchor="middle" font-family={font} font-size={size} font-weight={weight} fill={color}>{s}</text>)
 }
 
-fn title_card<'a>() -> Svgr<'a> {
+fn title_card<'a>(t: f32, end: bool) -> Svgr<'a> {
+    let move_in = ease(t / 0.55);
+    let sweep = ease((t - 0.18) / 0.82);
+    let q = ease((t - 0.10) / 0.46);
     svgr!(<g>
-        {text("let",398.,405.,202,PAPER,MONO,400)}
-        {text("?",762.,405.,202,FIRE,MONO,400)}
+        <circle cx="640" cy="320" r={155.+move_in*77.} fill="#211332" opacity="0.62"/>
+        <circle cx="640" cy="320" r={147.+move_in*119.} stroke={FIRE} stroke-opacity="0.28" fill="none"/>
+        <g transform={Transform::translate(0.,24.*(1.-move_in))} opacity={move_in}>
+            {text("let",398.,405.,202,PAPER,MONO,400)}
+        </g>
+        <g transform={Transform::translate(25.*(1.-q),0.)} opacity={q}>
+            {text("?",762.,405.,202,FIRE,MONO,400)}
+        </g>
+        <rect x="402" y="445" width={1.+477.*sweep} height="6" rx="3" fill={FIRE}/>
+        <g opacity={if end {ease((t-0.85)/0.45)} else {0.0}}>
+            {center("rescript-lang.org",527.,22,MUTED,MONO)}
+        </g>
     </g>)
 }
 
-fn exit_card<'a>(value: &'a str, exit: bool) -> Svgr<'a> {
+fn exit_card<'a>(value: &'a str, exit: bool, t: f32) -> Svgr<'a> {
     let color = if exit { PINK } else { TEAL };
     let verb = if exit { "return" } else { "continue" };
+    let move_in = ease(t / 0.26);
+    let line = ease((t - 0.08) / 0.28);
+    let label = ease((t - 0.25) / 0.23);
     svgr!(<g>
-        {center(value,329.,108,color,MONO)}
-        <path d="M624 379 L640 395 L656 379 M640 362 V395" stroke={color} fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        {center(verb,460.,36,PAPER,TITLE)}
+        <rect x="272" y="201" width="736" height="130" rx="18" fill={PANEL} stroke={RULE}/>
+        <g transform={Transform::translate(0., (1.-move_in)*18.)} opacity={move_in}>
+            {center(value,289.,74,color,MONO)}
+        </g>
+        <line x1="640" x2="640" y1="344" y2={344.+64.*line} stroke={color} stroke-width="4" stroke-linecap="round"/>
+        <path d="M624 394 L640 410 L656 394" stroke={color} fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity={label}/>
+        <g transform={Transform::translate(0.,(1.-label)*12.)} opacity={label}>
+            {center(verb,480.,36,PAPER,TITLE)}
+        </g>
+    </g>)
+}
+
+fn flow_node<'a>(s: &'a str, x: f32, border: &'a str, alpha: f32) -> Svgr<'a> {
+    svgr!(<g opacity={alpha}>
+        <rect x={x} y="222" width="252" height="102" rx="16" stroke={border} stroke-width="2" fill={PANEL}/>
+        <text x={x+126.} y="284" text-anchor="middle" font-family={TITLE} font-weight="700" font-size="35" fill={PAPER}>{s}</text>
+    </g>)
+}
+
+fn failure_flow<'a>(t: f32) -> Svgr<'a> {
+    let err = ease((t - 0.64) / 0.34);
+    let path = ease((t - 0.88) / 0.86);
+    let show = ease((t - 1.42) / 0.34);
+    let into = ease(t / 0.46);
+    let route_x = 640. - 408. * ((path - 0.35) / 0.65).clamp(0., 1.);
+    let route_y = 327. + 132. * (path / 0.35).clamp(0., 1.);
+    let to_fetch = 296. + 83. * into;
+    let dot_opacity = if path > 0.0 {
+        0.71 + 0.29 * (1.0 - show)
+    } else {
+        0.0
+    };
+    svgr!(<g>
+        <line x1="392" x2="514" y1="273" y2="273" stroke={RULE} stroke-width="3"/>
+        <line x1="766" x2="888" y1="273" y2="273" stroke={RULE} stroke-width="3" stroke-dasharray="6 10" opacity={1.-0.68*err}/>
+        <line x1="392" x2={392.+122.*into} y1="273" y2="273" stroke={TEAL} stroke-width="3"/>
+        {flow_node("Fetch",140.,TEAL,1.)}
+        {flow_node("Decode",514.,if err>0.15 {FIRE} else {SKY},1.)}
+        {flow_node("Check",888.,RULE,1.-0.67*err)}
+        <circle cx={to_fetch+133.} cy="273" r="5" fill={TEAL} opacity={1.-into}/>
+        <path d="M640 327 V459 H228" fill="none" stroke={FIRE} stroke-width="3" opacity={0.19*err}/>
+        <path d={format!("M640 327 V{route_y} H{route_x}")} fill="none" stroke={FIRE} stroke-width="4" stroke-linecap="round" opacity={err}/>
+        <circle cx={route_x} cy={route_y} r="7" fill={PINK} opacity={dot_opacity}/>
+        <g opacity={show} transform={Transform::translate(0.,(1.-show)*10.)}>
+            <rect x="140" y="469" width="392" height="85" rx="13" fill="#211332" stroke={FIRE}/>
+            {text("return Error(err)",171.,523.,29,PINK,MONO,400)}
+        </g>
     </g>)
 }
 
@@ -205,9 +265,9 @@ fn scene<'a>(n: usize, t: f32) -> Svgr<'a> {
             usize::MAX,
             false,
         ),
-        1 if t < 2.7 => title_card(),
-        1 if t < 3.9 => exit_card("Ok(user)", false),
-        1 => exit_card("Error(err)", true),
+        1 if t < 2.7 => title_card(t, false),
+        1 if t < 3.9 => exit_card("Ok(user)", false, t - 2.7),
+        1 => exit_card("Error(err)", true, t - 3.9),
         2 => {
             let row = if t < 1.4 {
                 1
@@ -231,8 +291,7 @@ fn scene<'a>(n: usize, t: f32) -> Svgr<'a> {
                 "ReScript", UNWRAP, 104., 168., 1072., 50., 33, shown, row, false,
             )
         }
-        3 if t < 1.9 => code("ReScript", UNWRAP, 104., 168., 1072., 50., 33, 6, 2, true),
-        3 => exit_card("Error(err)", true),
+        3 => failure_flow(t),
         4 => code(
             "ReScript",
             OPTION,
@@ -260,12 +319,7 @@ fn scene<'a>(n: usize, t: f32) -> Svgr<'a> {
         6 => code("ReScript", CALLER, 104., 213., 1072., 54., 35, 4, 2, true),
         7 if t < 3.4 => center("Inside a block.", 385., 79, PAPER, TITLE),
         7 => center("Custom variant? Use switch.", 385., 72, PAPER, TITLE),
-        _ => svgr!(<g>
-            {title_card()}
-            <g transform="translate(536 434)">
-                {brand()}
-            </g>
-        </g>),
+        _ => title_card(t, true),
     }
 }
 
@@ -288,6 +342,7 @@ impl Video for LetVideo {
         let n = (CUTS.partition_point(|v| *v <= t).saturating_sub(1)).min(8);
         let local = t - CUTS[n];
         let intro = ease(local / 0.25);
+        let progress = 1158. * (t / CUTS[9]).clamp(0., 1.);
         svgr!(
             <svg xmlns="http://www.w3.org/2000/svg" width={W} height={H} viewBox="0 0 1280 720">
                 <defs>
@@ -297,6 +352,9 @@ impl Video for LetVideo {
                     </radialGradient>
                 </defs>
                 <rect width="1280" height="720" fill="url(#wash)"/>
+                {brand()}
+                <rect x="61" y="684" width="1158" height="2" rx="1" fill={RULE} opacity="0.7"/>
+                <rect x="61" y="684" width={progress+0.01} height="2" rx="1" fill={FIRE} opacity="0.8"/>
                 <g transform={Transform::translate(0, (1.-intro)*10.)}>{scene(n,local)}</g>
             </svg>
         )
