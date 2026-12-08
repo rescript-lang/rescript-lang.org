@@ -1,0 +1,11 @@
+[
+  [["Every one of these calls can fail. So why does the happy path look like a staircase?","Every call can fail. Why does the happy path look like a staircase?"]],
+  [["That's what let unwrap is for. If the pattern matches, keep going.","That’s what let unwrap is for. If the pattern matches, keep going."],["If it doesn't, return the value right there.","If it doesn’t, return the value right there."]],
+  [["Fetch the user, decode the response, and check if they're active.","Fetch the user, decode the response, and check if they’re active."],["Same three steps, all at the same indentation.","Same three steps, all at the same indentation."]],
+  [["Let's say decoding fails. That error goes straight back to the caller.","If decoding fails, that error goes straight back to the caller."],["So the active check never runs.","The active check never runs."]],
+  [["Same idea with options. Look up a contact, then their first email.","With Option, look up a contact, then their first email."],["Either lookup can return None.","Either lookup can return None."]],
+  [["Here's what the compiler actually emits: a tag check and a return.","What the compiler emits: a tag check and a return."],["No extra helper call.","No extra helper call."]],
+  [["The error hasn't vanished. Anyone calling get user still has to handle it.","The caller still has to handle the Error."]],
+  [["Let unwrap only works with result and option.","let? works only with Result and Option."]],
+  [["Unwrap the happy path, keep the error, and move on.","Unwrap the happy path. Keep the error. Move on."]]
+]
