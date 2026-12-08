@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.385 --> 00:00:02.816
+Still writing a switch for every Result?
+
+00:00:02.821 --> 00:00:06.482
+Three calls. Three error branches. One staircase.
+
+00:00:07.107 --> 00:00:12.103
+Meet let?. Match a value, then take the early exit.
+
+00:00:12.728 --> 00:00:18.433
+Fetch the user. Decode it. Check it’s active.
+
+00:00:18.438 --> 00:00:20.311
+The happy path stays flat.
+
+00:00:20.936 --> 00:00:25.317
+Decode fails. The same Error goes back to the caller.
+
+00:00:25.322 --> 00:00:27.184
+The active check never runs.
+
+00:00:27.809 --> 00:00:31.899
+Some gives you the name. None returns right there.
+
+00:00:32.524 --> 00:00:38.333
+Actual generated JS: a tag check and a return.
+
+00:00:38.958 --> 00:00:43.351
+The caller still handles the Error.
+
+00:00:43.976 --> 00:00:49.042
+Use it in a block with option or result. Custom variant? Use switch.
+
+00:00:49.667 --> 00:00:52.922
+Unwrap the happy path. Keep the error. Move on.
+
