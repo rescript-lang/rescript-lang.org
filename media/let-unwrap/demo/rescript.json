@@ -1,6 +1,0 @@
-{
-  "name": "let-unwrap-video",
-  "sources": ["."],
-  "package-specs": { "module": "esmodule", "in-source": true, "suffix": ".res.mjs" },
-  "experimental-features": { "LetUnwrap": true }
-}
