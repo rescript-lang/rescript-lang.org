@@ -28,7 +28,7 @@ let getUser = async id =>
   switch await fetchUser(id) {
   | Error(error) => Error(error)
   | Ok(res) =>
-    switch await decodeUser(res) {
+    switch decodeUser(res) {
     | Error(error) => Error(error)
     | Ok(decodedUser) =>
       switch await ensureUserActive(decodedUser) {
@@ -49,21 +49,29 @@ The only alternative in ReScript was always to use some specialized functions:
 ```res
 let getUser = id =>
   fetchUser(id)
-  ->Result.flatMapOkAsync(user => Promise.resolve(user->decodeUser))
-  ->Result.flatMapOkAsync(decodedUser => ensureUserActive(decodedUser))
+  ->Result.flatMapOkAsync(raw => Promise.resolve(decodeUser(raw)))
+  ->Result.flatMapOkAsync(async decodedUser => {
+    let checked = await ensureUserActive(decodedUser)
+    checked->Result.map(() => decodedUser)
+  })
 ```
 
 **Note**: [`Result.flatMapOkAsync`](/docs/manual/api/stdlib/result#value-flatMapOkAsync) and some other async result helper functions are brand new in ReScript 12 as well!
 
-This is arguably better, more concise, but also harder to understand because we have two wrapper types here, `promise` and `result`. And we have to wrap the non-async type in a `Promise.resolve` in order to stay on the same type level. Also we are giving up on our precious `async`/`await` syntax here. Furthermore, those functions result in two more function calls.
+This is arguably better, more concise, but also harder to understand because we have two wrapper types here, `promise` and `result`. And we have to wrap the non-async type in a `Promise.resolve` in order to stay on the same type level. The helper version also calls into `Result` to chain operations and preserve the decoded user.
 
 ```js
+import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
+
 function getUser(id) {
   return Stdlib_Result.flatMapOkAsync(
-    Stdlib_Result.flatMapOkAsync(fetchUser(id), (user) =>
-      Promise.resolve(decodeUser(user)),
+    Stdlib_Result.flatMapOkAsync(fetchUser(id), (raw) =>
+      Promise.resolve(decodeUser(raw)),
     ),
-    ensureUserActive,
+    async (decodedUser) => {
+      let checked = await ensureUserActive(decodedUser);
+      return Stdlib_Result.map(checked, () => decodedUser);
+    },
   );
 }
 ```
@@ -121,39 +129,42 @@ Generated JavaScript:
 
 ```js
 async function getUser(id) {
-  let e = await fetchUser(id);
-  if (e.TAG !== "Ok") {
-    return e;
+  let user = await fetchUser(id);
+  if (user.TAG !== "Ok") {
+    return user;
   }
-  let e$1 = decodeUser(e._0);
-  if (e$1.TAG !== "Ok") {
-    return e$1;
+  let decodedUser = decodeUser(user._0);
+  if (decodedUser.TAG !== "Ok") {
+    return decodedUser;
   }
-  let decodedUser = e$1._0;
-  let e$2 = await ensureUserActive(decodedUser);
-  if (e$2.TAG === "Ok") {
+  let decodedUser$1 = decodedUser._0;
+  let x = await ensureUserActive(decodedUser$1);
+  if (x.TAG === "Ok") {
     return {
       TAG: "Ok",
-      _0: decodedUser,
+      _0: decodedUser$1,
     };
   } else {
-    return e$2;
+    return x;
   }
 }
 ```
 
-<picture>
-  <source
-    media="(prefers-reduced-motion: reduce)"
-    srcSet="/blog/let-unwrap-result-still.webp"
-  />
-  <img
-    src="/blog/let-unwrap-result-morph.webp"
-    alt="Three nested switch expressions become three flat let? bindings. The same calls run in order, and the first Error is returned."
-    width={960}
-    height={510}
-  />
-</picture>
+<details open>
+  <summary>Show or hide the code animation</summary>
+  <picture>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-result-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-result-morph.webp"
+      alt="Three nested switch expressions become three flat let? bindings. The same calls run in order, and the first Error is returned."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
 
 This strikes a balance between conciseness and simplicity that we really think fits ReScript well. Also the emitted JS is more concise than the initial example because we got rid of the manual error mapping.
 
@@ -219,8 +230,8 @@ let getUser = async id => {
   Ok(decodedUser)
 }
 
-// ERROR!
-// You forgot to handle a possible case here, for example:
+// Non-exhaustive match (warning 8, or an error if configured as one).
+// One way to handle the remaining cases:
 //  | Error(#Unauthorized | #UserNotFound | #DecodeError | #UserNotActive)
 let main = async () => {
   switch await getUser("123") {
@@ -234,24 +245,24 @@ Generated JavaScript:
 
 ```js
 async function getUser(id) {
-  let e = await fetchUser(id);
-  if (e.TAG !== "Ok") {
-    return e;
+  let user = await fetchUser(id);
+  if (user.TAG !== "Ok") {
+    return user;
   }
-  let e$1 = decodeUser(e._0);
-  if (e$1.TAG !== "Ok") {
-    return e$1;
+  let decodedUser = decodeUser(user._0);
+  if (decodedUser.TAG !== "Ok") {
+    return decodedUser;
   }
-  let decodedUser = e$1._0;
-  console.log(`Got user ` + decodedUser.name + `!`);
-  let e$2 = await ensureUserActive(decodedUser);
-  if (e$2.TAG === "Ok") {
+  let decodedUser$1 = decodedUser._0;
+  console.log(`Got user ` + decodedUser$1.name + `!`);
+  let x = await ensureUserActive(decodedUser$1);
+  if (x.TAG === "Ok") {
     return {
       TAG: "Ok",
-      _0: decodedUser,
+      _0: decodedUser$1,
     };
   } else {
-    return e$2;
+    return x;
   }
 }
 
@@ -267,7 +278,7 @@ async function main() {
   }
   throw {
     RE_EXN_ID: "Match_failure",
-    _1: ["playground.res", 28, 2],
+    _1: ["Consumer.res", 28, 2],
     Error: new Error(),
   };
 }
