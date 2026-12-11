@@ -1,0 +1,23 @@
+---
+id: "string-concatenation"
+keywords: ["concat", "concatenation", "add", "string"]
+name: "++"
+summary: "This is the `string concatenation` operator."
+category: "operators"
+---
+
+This operator concatenates two `string` values. It remains supported, but since ReScript 12 the unified [`+`](./operators_integer_addition.mdx) operator can also concatenate strings and is preferred in new code.
+
+<CodeTab labels={["ReScript", "JS Output"]}>
+
+```res
+let greetings = "Hello " ++ "world!"
+```
+
+```js
+let greetings = "Hello world!";
+
+export { greetings };
+```
+
+</CodeTab>

@@ -1,0 +1,31 @@
+module NavItem: {
+  type t = {
+    name: string,
+    href: string,
+  }
+}
+
+module Category: {
+  type t = {
+    name: string,
+    items: array<NavItem.t>,
+  }
+
+  @react.component
+  let make: (
+    ~category: t,
+    ~getActiveToc: NavItem.t => option<TableOfContents.t>=?,
+    ~isItemActive: NavItem.t => bool=?,
+    ~onClick: unit => unit=?,
+  ) => React.element
+}
+
+@react.component
+let make: (
+  ~categories: array<Category.t>,
+  ~route: Path.t,
+  ~toplevelNav: React.element=?,
+  ~title: string=?,
+  ~preludeSection: React.element=?,
+  ~activeToc: TableOfContents.t=?,
+) => React.element
