@@ -144,6 +144,8 @@ async function getUser(id) {
 
 </CodeTab>
 
+![Three nested switch expressions become three flat let? bindings. The same calls run in order, and the first Error is returned.](/static/blog/let-unwrap-result-morph.webp)
+
 This strikes a balance between conciseness and simplicity that we really think fits ReScript well. Also the emitted JS is more concise than the initial example because we got rid of the manual error mapping.
 
 With `let?`, we can now safely focus on the the happy-path in the scope of the function. There is no nesting as the `Error` is automatically mapped. But be assured the error case is also handled as the type checker will complain when you don't handle the `Error` returned by the `getUser` function.
