@@ -1,22 +1,19 @@
 ---
 author: rescript-team
-date: "2025-10-14"
+date: "2026-12-15"
 previewImg: /blog/let-unwrap-cover.jpg
 articleImg: /blog/let-unwrap-cover.jpg
 ogImage: /blog/let-unwrap-cover.jpg
-badge: roadmap
-title: "Experimental Feature: let?"
+title: "Feature Showcase: let?"
 description: |
-  A new let-unwrap syntax just landed in ReScript. Experimental!
+  See how let unwrap keeps chains of Result and Option operations flat without repeating the early-return cases.
 ---
 
-After long discussions we finally decided on an unwrap syntax for both the `option` and `result` types that we are happy with and that still matches the explicitness of ReScript we all like.
+When each step depends on the last, nested `switch` expressions can hide the work you’re trying to do. ReScript’s `let?` syntax, pronounced “let unwrap,” keeps the successful path readable: unwrap the value you need and return early if you get an `Error` or `None`.
 
-`let?` or `let-unwrap` is a tiny syntax that unwraps `result`/`option` values and _early-returns_ on `Error`/`None`. It’s explicitly **experimental** and **disabled by default** behind a new "experimental features" gate. See below how to enable it.
+`let?` has been available as an opt-in experimental feature since ReScript 12. It may become non-experimental in ReScript 13. For now, you can [enable it in your project](#try-it-in-rescript-12).
 
-Before showing off this new feauture, let's explore why it is useful. Consider a chain of `async` functions that are dependent on the result of the previous one. The naive way to write this in modern ReScript with `async`/`await` is to just `switch` on the results.
-
-**Note**: While we are cautiously optimistic with this implementation of `let?`, we still consider it experimental and thus hide it behind a compiler flag that the user explicitly needs to activate. It might change so use at your own risk.
+Consider three steps that can fail: fetch a user, decode the response, and check whether the user is active. Without `let?`, you can use `switch` to decide whether to continue at each step:
 
 ```res prelude
 type user = { id: string, name: string, token: string}
@@ -43,10 +40,10 @@ let getUser = async id =>
 
 Two observations:
 
-1. with every `switch` expression, this function gets nested deeper.
-2. The `Error` branch of every `switch` is just an identity mapper (neither wrapper nor contents change).
+1. Each successful `switch` branch adds another level of nesting.
+2. Each `Error` branch returns an error with the same payload.
 
-The only alternative in ReScript was always to use some specialized functions:
+You can also write the same sequence with ReScript 12’s [`Result.flatMapOkAsync`](/docs/manual/api/stdlib/result#value-flatMapOkAsync):
 
 ```res
 let getUser = id =>
@@ -58,9 +55,7 @@ let getUser = id =>
   })
 ```
 
-**Note**: [`Result.flatMapOkAsync`](/docs/manual/api/stdlib/result#value-flatMapOkAsync) and some other async result helper functions are brand new in ReScript 12 as well!
-
-This is arguably better, more concise, but also harder to understand because we have two wrapper types here, `promise` and `result`. And we have to wrap the non-async type in a `Promise.resolve` in order to stay on the same type level. The helper version also calls into `Result` to chain operations and preserve the decoded user.
+The helpers avoid nesting, but the synchronous `decodeUser` still needs `Promise.resolve` to fit the async chain. The last callback checks whether the user is active, then maps a successful check back to the decoded user.
 
 ```js
 import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
@@ -112,11 +107,11 @@ async function getUser(id) {
 }
 ```
 
-As you can see, there is no extra calls to the standard library, but it's a little verbose.
+The compiler flattens the nested `switch` expressions into early returns without calling any helpers.
 
-## Introducing `let?`
+## Flatten the chain with `let?`
 
-Let's rewrite the above example again with our new syntax:
+Here’s the same function with `let?`:
 
 ```res
 let getUser = async (id) => {
@@ -168,13 +163,11 @@ async function getUser(id) {
   </picture>
 </details>
 
-This strikes a balance between conciseness and simplicity that we really think fits ReScript well. Also the emitted JS is more concise than the initial example because we got rid of the manual error mapping.
+Each line shows the value the next step needs. The first `Error` returns immediately, so the remaining calls don’t run. The generated JavaScript is still a sequence of checks and early returns, and the caller still receives a `result` to handle.
 
-With `let?`, we can now safely focus on the the happy-path in the scope of the function. There is no nesting as the `Error` is automatically mapped. But be assured the error case is also handled as the type checker will complain when you don't handle the `Error` returned by the `getUser` function.
+## Use `let?` with `option`
 
-This desugars to a **sequence** of early-returns that you’d otherwise write by hand, so there’s **no extra runtime cost** and it plays nicely with `async/await` as the example above suggests. Check the generated JavaScript above to see for yourself!
-
-Of course, it also works for `option` with `Some(...)`.
+The same syntax unwraps `Some` values and returns early on `None`:
 
 ```res
 let getActiveUser = user => {
@@ -183,7 +176,7 @@ let getActiveUser = user => {
 }
 ```
 
-It also works with the unhappy path, with `Error(...)` or `None` as the main type and `Ok(...)` or `Some(...)` as the implicitly mapped types.
+You can match the other way around too. If you bind `Error(...)` or `None`, the `Ok(...)` or `Some(...)` case returns early instead.
 
 ```res
 let getNoUser = user => {
@@ -197,7 +190,7 @@ let decodeUserWithHumanReadableError = user => {
 }
 ```
 
-Beware it targets built-ins only, namely `result` and `option`. Custom variants still need `switch`. And it is for block or local bindings only; top-level usage is rejected.
+`let?` works with the built-in `result` and `option` types. Use `switch` for custom variants. A `let?` binding must be local, not at the top level.
 
 ```res
 let? Ok(user)  = await fetchUser("1")
@@ -286,9 +279,9 @@ async function main() {
 }
 ```
 
-## Experimental features
+## Try it in ReScript 12
 
-We have added an `experimental-features` infrastructure to the toolchain. If you use the new build system that comes with ReScript 12 by default, you can enable it in `rescript.json` like so:
+With the default ReScript 12 build system, enable `LetUnwrap` in `rescript.json`:
 
 ```json
 {
@@ -306,8 +299,6 @@ If you still use the legacy build system, enable it with the compiler flag `-ena
 }
 ```
 
-Both `experimental-features` and `let?` are available in [ReScript 12.0.0-beta.9](https://github.com/rescript-lang/rescript/blob/master/CHANGELOG.md#1200-beta9) or later. Bear in mind `let?` is subject to change or might even be removed entirely if it can be superseded by something else.
-
-We would love to hear your thoughts about these features in the [forum](https://forum.rescript-lang.org/). Please try it out and tell us what you think!
+Try it in a function that chains a few fallible steps. If it makes the flow easier to follow, or if you find a case where you’d rather keep `switch`, we’d love to hear about it in the [forum](https://forum.rescript-lang.org/).
 
 Happy hacking!
