@@ -1,0 +1,304 @@
+---
+author: rescript-team
+date: "2026-12-15"
+previewImg: /blog/let-unwrap-card.jpg
+articleImg: /blog/let-unwrap-hero.jpg
+ogImage: /blog/let-unwrap-cover.jpg
+title: "Feature Showcase: let?"
+description: |
+  See how let unwrap keeps chains of Result and Option operations flat without repeating the early-return cases.
+---
+
+When each step depends on the last, nested `switch` expressions can hide the work you’re trying to do. ReScript’s `let?` syntax, pronounced “let unwrap,” keeps the successful path readable: unwrap the value you need and return early if you get an `Error` or `None`.
+
+`let?` has been available as an opt-in experimental feature since ReScript 12. It may become non-experimental in ReScript 13. For now, you can [enable it in your project](#try-it-in-rescript-12).
+
+Consider three steps that can fail: fetch a user, decode the response, and check whether the user is active. Without `let?`, you can use `switch` to decide whether to continue at each step:
+
+```res prelude
+type user = { id: string, name: string, token: string}
+external fetchUser: string => promise<result<JSON.t, [> #NetworkError | #UserNotFound | #Unauthorized]>> = "fetchUser"
+external decodeUser: JSON.t => result<user, [> #DecodeError]> = "decodeUser"
+external ensureUserActive: user => promise<result<unit, [> #UserNotActive]>> = "ensureUserActive"
+```
+
+```res
+let getUser = async id =>
+  switch await fetchUser(id) {
+  | Error(error) => Error(error)
+  | Ok(res) =>
+    switch decodeUser(res) {
+    | Error(error) => Error(error)
+    | Ok(decodedUser) =>
+      switch await ensureUserActive(decodedUser) {
+      | Error(error) => Error(error)
+      | Ok() => Ok(decodedUser)
+      }
+    }
+  }
+```
+
+Two observations:
+
+1. Each successful `switch` branch adds another level of nesting.
+2. Each `Error` branch returns an error with the same payload.
+
+You can also write the same sequence with ReScript 12’s [`Result.flatMapOkAsync`](/docs/manual/api/stdlib/result#value-flatMapOkAsync):
+
+```res
+let getUser = id =>
+  fetchUser(id)
+  ->Result.flatMapOkAsync(raw => Promise.resolve(decodeUser(raw)))
+  ->Result.flatMapOkAsync(async decodedUser => {
+    let checked = await ensureUserActive(decodedUser)
+    checked->Result.map(() => decodedUser)
+  })
+```
+
+The helpers avoid nesting, but the synchronous `decodeUser` still needs `Promise.resolve` to fit the async chain. The last callback checks whether the user is active, then maps a successful check back to the decoded user.
+
+```js
+import * as Stdlib_Result from "@rescript/runtime/lib/es6/Stdlib_Result.js";
+
+function getUser(id) {
+  return Stdlib_Result.flatMapOkAsync(
+    Stdlib_Result.flatMapOkAsync(fetchUser(id), (raw) =>
+      Promise.resolve(decodeUser(raw)),
+    ),
+    async (decodedUser) => {
+      let checked = await ensureUserActive(decodedUser);
+      return Stdlib_Result.map(checked, () => decodedUser);
+    },
+  );
+}
+```
+
+Let's have a look at the generated JS from the initial example in comparison:
+
+```js
+async function getUser(id) {
+  let error = await fetchUser(id);
+  if (error.TAG !== "Ok") {
+    return {
+      TAG: "Error",
+      _0: error._0,
+    };
+  }
+  let error$1 = decodeUser(error._0);
+  if (error$1.TAG !== "Ok") {
+    return {
+      TAG: "Error",
+      _0: error$1._0,
+    };
+  }
+  let decodedUser = error$1._0;
+  let error$2 = await ensureUserActive(decodedUser);
+  if (error$2.TAG === "Ok") {
+    return {
+      TAG: "Ok",
+      _0: decodedUser,
+    };
+  } else {
+    return {
+      TAG: "Error",
+      _0: error$2._0,
+    };
+  }
+}
+```
+
+The compiler flattens the nested `switch` expressions into early returns without calling any helpers.
+
+## Flatten the chain with `let?`
+
+Here’s the same function with `let?`:
+
+```res
+let getUser = async (id) => {
+  let? Ok(user)  = await fetchUser(id)
+  let? Ok(decodedUser) = decodeUser(user)
+  let? Ok() = await ensureUserActive(decodedUser)
+  Ok(decodedUser)
+}
+```
+
+Generated JavaScript:
+
+```js
+async function getUser(id) {
+  let user = await fetchUser(id);
+  if (user.TAG !== "Ok") {
+    return user;
+  }
+  let decodedUser = decodeUser(user._0);
+  if (decodedUser.TAG !== "Ok") {
+    return decodedUser;
+  }
+  let decodedUser$1 = decodedUser._0;
+  let x = await ensureUserActive(decodedUser$1);
+  if (x.TAG === "Ok") {
+    return {
+      TAG: "Ok",
+      _0: decodedUser$1,
+    };
+  } else {
+    return x;
+  }
+}
+```
+
+<details open>
+  <summary>Show or hide the code animation</summary>
+  <picture>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-result-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-result-morph.webp"
+      alt="Three nested switch expressions become three flat let? bindings. The same calls run in order, and the first Error is returned."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
+
+Each line shows the value the next step needs. The first `Error` returns immediately, so the remaining calls don’t run. The generated JavaScript is still a sequence of checks and early returns, and the caller still receives a `result` to handle.
+
+## Use `let?` with `option`
+
+The same syntax unwraps `Some` values and returns early on `None`:
+
+```res
+let getActiveUser = user => {
+  let? Some(name) = activeUsers->Array.get(user)
+  Some({name, active: true})
+}
+```
+
+You can match the other way around too. If you bind `Error(...)` or `None`, the `Ok(...)` or `Some(...)` case returns early instead.
+
+```res
+let getNoUser = user => {
+  let? None = activeUsers->Array.get(user)
+  Some("No user for you!")
+}
+
+let decodeUserWithHumanReadableError = user => {
+  let? Error(_e) = decodeUser(user)
+  Error("This could not be decoded!")
+}
+```
+
+`let?` works with the built-in `result` and `option` types. Use `switch` for custom variants. A `let?` binding must be local, not at the top level.
+
+```res
+let? Ok(user)  = await fetchUser("1")
+//   ^^^^^^^ ERROR: `let?` is not allowed for top-level bindings.
+```
+
+**Note**: `result` and `option` types cannot be mixed in a `let?` function!
+
+### A full example with error handling
+
+```res
+type user = {
+  id: string,
+  name: string,
+  token: string,
+}
+
+external fetchUser: string => promise<
+  result<JSON.t, [> #NetworkError | #UserNotFound | #Unauthorized]>,
+> = "fetchUser"
+
+external decodeUser: JSON.t => result<user, [> #DecodeError]> = "decodeUser"
+
+external ensureUserActive: user => promise<result<unit, [> #UserNotActive]>> =
+  "ensureUserActive"
+
+let getUser = async id => {
+  let? Ok(user) = await fetchUser(id)
+  let? Ok(decodedUser) = decodeUser(user)
+  Console.log(`Got user ${decodedUser.name}!`)
+  let? Ok() = await ensureUserActive(decodedUser)
+  Ok(decodedUser)
+}
+
+// Non-exhaustive match (warning 8, or an error if configured as one).
+// One way to handle the remaining cases:
+//  | Error(#Unauthorized | #UserNotFound | #DecodeError | #UserNotActive)
+let main = async () => {
+  switch await getUser("123") {
+  | Ok(user) => Console.log(user)
+  | Error(#NetworkError) => Console.error("Uh-oh, network error...")
+  }
+}
+```
+
+Generated JavaScript:
+
+```js
+async function getUser(id) {
+  let user = await fetchUser(id);
+  if (user.TAG !== "Ok") {
+    return user;
+  }
+  let decodedUser = decodeUser(user._0);
+  if (decodedUser.TAG !== "Ok") {
+    return decodedUser;
+  }
+  let decodedUser$1 = decodedUser._0;
+  console.log(`Got user ` + decodedUser$1.name + `!`);
+  let x = await ensureUserActive(decodedUser$1);
+  if (x.TAG === "Ok") {
+    return {
+      TAG: "Ok",
+      _0: decodedUser$1,
+    };
+  } else {
+    return x;
+  }
+}
+
+async function main() {
+  let user = await getUser("123");
+  if (user.TAG === "Ok") {
+    console.log(user._0);
+    return;
+  }
+  if (user._0 === "NetworkError") {
+    console.error("Uh-oh, network error...");
+    return;
+  }
+  throw {
+    RE_EXN_ID: "Match_failure",
+    _1: ["Consumer.res", 28, 2],
+    Error: new Error(),
+  };
+}
+```
+
+## Try it in ReScript 12
+
+With the default ReScript 12 build system, enable `LetUnwrap` in `rescript.json`:
+
+```json
+{
+  "experimental-features": {
+    "LetUnwrap": true
+  }
+}
+```
+
+If you still use the legacy build system, enable it with the compiler flag `-enable-experimental`:
+
+```json
+{
+  "compiler-flags": ["-enable-experimental", "LetUnwrap"]
+}
+```
+
+Try it in a function that chains a few fallible steps. If it makes the flow easier to follow, or if you find a case where you’d rather keep `switch`, we’d love to hear about it in the [forum](https://forum.rescript-lang.org/).
+
+Happy hacking!
