@@ -9,7 +9,7 @@ description: |
   See how let unwrap keeps chains of Result and Option operations flat without repeating the early-return cases.
 ---
 
-ReScript’s `let?` syntax, pronounced “let unwrap,” lets you choose which `result` or `option` case continues. If the pattern matches, execution continues. If it doesn’t, the function returns the original value early.
+ReScript’s `let?` syntax, pronounced “let unwrap,” lets you choose which `result` or `option` case continues. A match continues through the rest of the block. The opposite case ends the block with the original value unchanged.
 
 `let?` has been available as an opt-in experimental feature since ReScript 12. It may become non-experimental in ReScript 13. For now, you can [enable it in your project](#try-it-in-rescript-12).
 
@@ -197,7 +197,7 @@ let? Ok(user)  = await fetchUser("1")
 //   ^^^^^^^ ERROR: `let?` is not allowed for top-level bindings.
 ```
 
-**Note**: `result` and `option` types cannot be mixed in a `let?` function!
+A single `let?` chain can’t mix `result` and `option`.
 
 ### A full example with error handling
 
