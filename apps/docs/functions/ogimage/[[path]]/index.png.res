@@ -188,6 +188,7 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
           }
           let illustrated = illustration->Option.isSome
           let (title, subTitle, description) = splitPreviewText(~title, ~description)
+          let subTitle = illustrated && subTitle == Some("ReScript Blog") ? None : subTitle
 
           let response = await Cloudflare.imageResponse(
             <div
@@ -211,24 +212,27 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                 <div
                   style={{
                     display: "flex",
+                    flexDirection: "column",
                     alignItems: "flex-start",
-                    justifyContent: "space-between",
                     width: "100%",
-                    height: "297px",
+                    height: "330px",
                     flexShrink: "0",
-                    paddingTop: "60px",
+                    paddingTop: "38px",
                     boxSizing: "border-box",
                   }}
                 >
                   <img
                     src="https://rescript-lang.org/brand/rescript-logo.svg"
-                    style={{width: "300px", height: "72px", objectFit: "contain"}}
+                    style={{width: "250px", height: "60px", objectFit: "contain", flexShrink: "0"}}
                   />
                   <img
                     src
                     style={{
-                      width: "720px",
-                      height: "210px",
+                      width: "840px",
+                      height: "200px",
+                      alignSelf: "center",
+                      marginTop: "14px",
+                      flexShrink: "0",
                       objectFit: "cover",
                       borderRadius: "14px",
                     }}
