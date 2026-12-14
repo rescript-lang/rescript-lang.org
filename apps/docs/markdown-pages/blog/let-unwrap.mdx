@@ -167,14 +167,33 @@ Each line shows the value the next step needs. The first `Error` returns immedia
 
 ## Use `let?` with `option`
 
-The same syntax unwraps `Some` values and returns early on `None`:
+Look up a contact, then their first email. Both bracket lookups return an `option`. If either entry is missing, `let? Some(...)` returns `None` without running the remaining steps.
 
 ```res
-let getActiveUser = user => {
-  let? Some(name) = activeUsers->Array.get(user)
-  Some({name, active: true})
+type contact = {emails: array<string>}
+
+let getEmail = (contacts, i) => {
+  let? Some(contact) = contacts[i]
+  let? Some(email) = contact.emails[0]
+  Some(email->String.toLowerCase)
 }
 ```
+
+<details open>
+  <summary>Show or hide the Option code animation</summary>
+  <picture>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-option-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-option-morph.webp"
+      alt="Two nested switch expressions become two flat let? bindings. A missing contact or email returns None."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
 
 You can match the other way around too. If you bind `Error(...)` or `None`, the `Ok(...)` or `Some(...)` case returns early instead.
 
