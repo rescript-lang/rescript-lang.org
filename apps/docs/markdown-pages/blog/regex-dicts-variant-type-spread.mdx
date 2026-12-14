@@ -23,7 +23,7 @@ Here’s one way to handle that payload in ReScript 12. The examples build on ea
 
 ## Keep the recipient type where it belongs
 
-The recipient’s address fields are only useful as part of a delivery. We can [define them right inside the record](/docs/manual/record/#type-declaration), rather than naming a separate type we never use on its own.
+The recipient’s address fields are only useful as part of a delivery. We can [define them right inside the record](../docs/manual/record.mdx#type-declaration), rather than naming a separate type we never use on its own.
 
 ```res prelude
 type delivery = {
@@ -40,11 +40,11 @@ type webhookEvent = | ...shippingEvent | Ping
 
 This is an ordinary nested record, not a special runtime representation. The compiler creates a record type for the nested fields behind the scenes. It’s handy when writing bindings, too: the type definition can follow the shape of the JavaScript object without a separate declaration for every nested piece.
 
-`webhookEvent` [spreads the constructors of `shippingEvent`](/docs/manual/variant/#variant-type-spreads) and adds `Ping`. We’ll use that distinction when routing the decoded value.
+`webhookEvent` [spreads the constructors of `shippingEvent`](../docs/manual/variant.mdx#variant-type-spreads) and adds `Ping`. We’ll use that distinction when routing the decoded value.
 
 ## Decode the JSON at the boundary
 
-[Dictionary patterns](/docs/manual/pattern-matching-destructuring/#match-on-dictionaries) use the same `dict{...}` syntax as [dictionary literals](/docs/manual/dict/). They match the fields we need without listing every field the provider might send. `JSON.String(...)` checks a field’s type. The regex guard then checks the format of the tracking ID.
+[Dictionary patterns](../docs/manual/pattern-matching-destructuring.mdx#match-on-dictionaries) use the same `dict{...}` syntax as [dictionary literals](../docs/manual/dict.mdx). They match the fields we need without listing every field the provider might send. `JSON.String(...)` checks a field’s type. The regex guard then checks the format of the tracking ID.
 
 ```res
 let trackingIdPattern = /^PKG-[0-9]{6}$/
@@ -69,11 +69,11 @@ let decode = (json: JSON.t): option<webhookEvent> =>
 
 A delivery with `"trackingId": "PKG-123456"` and a recipient with string values for both fields becomes `Some(Delivered(...))`. An ID such as `"PKG-1"`, a missing postal code, or a numeric postal code all produce `None`. Extra fields don’t prevent a match.
 
-The [regex literal](/docs/manual/primitive-types/#regular-expression) `/^PKG-[0-9]{6}$/` uses JavaScript’s regex syntax and compiles to a JavaScript regular expression. It checks the ID’s shape; it doesn’t verify the sender or authenticate the webhook.
+The [regex literal](../docs/manual/primitive-types.mdx#regular-expression) `/^PKG-[0-9]{6}$/` uses JavaScript’s regex syntax and compiles to a JavaScript regular expression. It checks the ID’s shape; it doesn’t verify the sender or authenticate the webhook.
 
 ## Route the shipping events together
 
-The shipping handler only accepts `shippingEvent`. In the wider switch, `...shippingEvent as shipping` [matches either shipping constructor and narrows the value to that type](/docs/manual/pattern-matching-destructuring/#match-on-subtype-variants). The handler never sees a ping.
+The shipping handler only accepts `shippingEvent`. In the wider switch, `...shippingEvent as shipping` [matches either shipping constructor and narrows the value to that type](../docs/manual/pattern-matching-destructuring.mdx#match-on-subtype-variants). The handler never sees a ping.
 
 ```res
 let describeShipping = (event: shippingEvent) =>
