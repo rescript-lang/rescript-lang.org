@@ -1,0 +1,96 @@
+---
+author: rescript-team
+date: "2026-12-22"
+title: "Feature Showcase: From a Webhook to a Typed Event"
+description: |
+  Decode a shipping webhook with dictionary patterns and a regex literal, then route the typed event with a variant spread.
+---
+
+A shipping provider sends you JSON when a parcel arrives. Your app only needs the tracking ID, the recipient’s city, and their postal code. It also needs to tell a delivery apart from a delay or a health-check ping.
+
+```json
+{
+  "event": "delivered",
+  "trackingId": "PKG-123456",
+  "recipient": {
+    "city": "Vienna",
+    "postalCode": "1010"
+  }
+}
+```
+
+Here’s one way to handle that payload in ReScript 12. The examples build on each other and use no experimental flags.
+
+## Keep the recipient type where it belongs
+
+The recipient’s address fields are only useful as part of a delivery. We can define them right inside the record, rather than naming a separate type we never use on its own.
+
+```res prelude
+type delivery = {
+  trackingId: string,
+  recipient: {
+    city: string,
+    postalCode: string,
+  },
+}
+
+type shippingEvent = Delivered(delivery) | Delayed(string)
+type webhookEvent = | ...shippingEvent | Ping
+```
+
+This is an ordinary nested record, not a special runtime representation. The compiler creates a record type for the nested fields behind the scenes. It’s handy when writing bindings, too: the type definition can follow the shape of the JavaScript object without a separate declaration for every nested piece.
+
+`webhookEvent` includes the constructors of `shippingEvent` and adds `Ping`. We’ll use that distinction when routing the decoded value.
+
+## Decode the JSON at the boundary
+
+Dictionary patterns match the fields we need without listing every field the provider might send. `JSON.String(...)` checks a field’s type. The regex guard then checks the format of the tracking ID.
+
+```res
+let trackingIdPattern = /^PKG-[0-9]{6}$/
+
+let decode = (json: JSON.t): option<webhookEvent> =>
+  switch json {
+  | JSON.Object(dict{
+      "event": JSON.String("delivered"),
+      "trackingId": JSON.String(trackingId),
+      "recipient": JSON.Object(dict{
+        "city": JSON.String(city),
+        "postalCode": JSON.String(postalCode),
+      }),
+    }) if trackingIdPattern->RegExp.test(trackingId) =>
+    Some(Delivered({trackingId, recipient: {city, postalCode}}))
+  | JSON.Object(dict{"event": JSON.String("delayed"), "reason": JSON.String(reason)}) =>
+    Some(Delayed(reason))
+  | JSON.Object(dict{"event": JSON.String("ping")}) => Some(Ping)
+  | _ => None
+  }
+```
+
+A delivery with `"trackingId": "PKG-123456"` and a recipient with string values for both fields becomes `Some(Delivered(...))`. An ID such as `"PKG-1"`, a missing postal code, or a numeric postal code all produce `None`. Extra fields don’t prevent a match.
+
+The `/^PKG-[0-9]{6}$/` literal uses JavaScript’s regex syntax and compiles to a JavaScript regular expression. It checks the ID’s shape; it doesn’t verify the sender or authenticate the webhook.
+
+## Route the shipping events together
+
+The shipping handler only accepts `shippingEvent`. In the wider switch, `...shippingEvent as shipping` matches either shipping constructor and narrows the value to that type. The handler never sees a ping.
+
+```res
+let describeShipping = (event: shippingEvent) =>
+  switch event {
+  | Delivered({trackingId, recipient: {city}}) => trackingId ++ " arrived in " ++ city
+  | Delayed(reason) => "Delayed: " ++ reason
+  }
+
+let describe = (event: webhookEvent) =>
+  switch event {
+  | ...shippingEvent as shipping => describeShipping(shipping)
+  | Ping => "pong"
+  }
+```
+
+For a delivery to Vienna, `describe` returns `"PKG-123456 arrived in Vienna"`. A ping returns `"pong"`. The switch is exhaustive without a catch-all: if you add another webhook-only constructor, the compiler points out where it still needs handling.
+
+The dictionary and regex checks stay at the boundary. From there on, the rest of the app works with a typed event instead of checking JSON fields again.
+
+_Originally drafted by [tsnobip](https://github.com/tsnobip)._

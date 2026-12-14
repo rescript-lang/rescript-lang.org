@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    ".DS_Store",
+    ".worktrees/",
+    ".react-router",
+    "*.swo",
+    "*.swp",
+    "apps/guide/app/**/*.jsx",
+    "build",
+    "data/api/**/*.json",
+    "dist",
+    "node_modules/",
+    "apps/docs/out/",
+    "apps/docs/public/playground-bundles/",
+    "apps/docs/public/blog/feed.xml",
+    "temp",
+    ".bsb.lock",
+    ".merlin",
+    "lib/",
+    "apps/docs/lib/",
+    "apps/docs/public/llms/manual/**/llm*.txt",
+    "apps/docs/public/llms/react/**/llm*.txt",
+    "apps/docs/markdown-pages/docs/**/**/llms.mdx",
+    "apps/docs/markdown-pages/docs/manual/installation.mdx",
+    ".yarn/releases/*.cjs"
+  ]
+}
