@@ -202,7 +202,7 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                 alignItems: "flex-start",
                 textAlign: "left",
                 position: "relative",
-                padding: "0 60px",
+                padding: illustrated ? "0 60px 40px" : "0 60px",
                 boxSizing: "border-box",
               }}
             >
@@ -214,7 +214,7 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                     alignItems: "flex-start",
                     justifyContent: "space-between",
                     width: "100%",
-                    height: "200px",
+                    height: "297px",
                     flexShrink: "0",
                     paddingTop: "60px",
                     boxSizing: "border-box",
@@ -227,8 +227,8 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                   <img
                     src
                     style={{
-                      width: "550px",
-                      height: "139px",
+                      width: "720px",
+                      height: "210px",
                       objectFit: "cover",
                       borderRadius: "14px",
                     }}
@@ -247,12 +247,12 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
               <h1
                 style={illustrated
                   ? {
-                      fontSize: "64px",
+                      fontSize: "58px",
                       fontWeight: "600",
-                      marginTop: "16px",
-                      marginBottom: "20px",
-                      lineHeight: "72px",
-                      maxHeight: "144px",
+                      marginTop: "auto",
+                      marginBottom: "10px",
+                      lineHeight: "66px",
+                      maxHeight: "132px",
                       maxWidth: "1080px",
                       overflow: "hidden",
                       wordBreak: "break-word",
@@ -274,12 +274,13 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                 <h2
                   style={illustrated
                     ? {
-                        fontSize: "40px",
+                        fontSize: "32px",
                         fontWeight: "600",
-                        marginBottom: "20px",
+                        marginTop: "8px",
+                        marginBottom: "12px",
                         maxWidth: "1080px",
-                        maxHeight: "48px",
-                        lineHeight: "48px",
+                        maxHeight: "38px",
+                        lineHeight: "38px",
                         overflow: "hidden",
                         fontFamily: "heading",
                       }
@@ -305,12 +306,13 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
               <p
                 style={{
                   fontFamily: "text",
-                  fontSize: "28px",
-                  lineHeight: "36px",
+                  fontSize: illustrated ? "25px" : "28px",
+                  lineHeight: illustrated ? "32px" : "36px",
                   opacity: "0.9",
                   // extra space since X wants to overlay the text
-                  maxWidth: "900px",
-                  maxHeight: "108px",
+                  maxWidth: illustrated ? "1080px" : "900px",
+                  maxHeight: illustrated ? "64px" : "108px",
+                  overflow: illustrated ? "hidden" : "visible",
                   textWrap: "pretty",
                 }}
               >

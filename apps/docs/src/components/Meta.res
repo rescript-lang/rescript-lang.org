@@ -39,7 +39,7 @@ let make = (
   let ogImage = switch ogImage {
   | None
   | Some("") =>
-    let suffix = ogIllustration->Option.isSome ? "&illustrated=1" : ""
+    let suffix = ogIllustration->Option.isSome ? "&illustrated=2" : ""
     Util.Url.makeOpenGraphImageUrl(pageUrl) ++ suffix
   | Some(ogImage) => ogImage
   }
