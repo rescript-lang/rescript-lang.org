@@ -98,7 +98,7 @@ type t = {
   date: DateStr.t,
   previewImg: Nullable.t<string>,
   articleImg: Nullable.t<string>,
-  ogImage?: string,
+  ogIllustration?: bool,
   title: string,
   badge: Nullable.t<Badge.t>,
   description: Nullable.t<string>,
@@ -132,7 +132,7 @@ let decode = (json: JSON.t): result<t, string> => {
       "badge": ?badge,
       "previewImg": ?previewImg,
       "articleImg": ?articleImg,
-      "ogImage": ?ogImage,
+      "ogIllustration": ?ogIllustration,
       "title": String(title),
       "description": ?description,
     }) =>
@@ -160,8 +160,8 @@ let decode = (json: JSON.t): result<t, string> => {
     | Some(String(articleImg)) => articleImg->Nullable.Value
     | _ => Nullable.null
     }
-    let ogImage = switch ogImage {
-    | Some(String(ogImage)) if ogImage !== "" => Some(ogImage)
+    let ogIllustration = switch ogIllustration {
+    | Some(Boolean(true)) => Some(true)
     | _ => None
     }
     let description = switch description {
@@ -174,7 +174,7 @@ let decode = (json: JSON.t): result<t, string> => {
       date,
       previewImg,
       articleImg,
-      ?ogImage,
+      ?ogIllustration,
       title,
       badge,
       description,

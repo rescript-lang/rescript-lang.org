@@ -10,4 +10,5 @@ let make: (
   ~ogDescription: string=?,
   ~ogTitle: string=?,
   ~ogImage: string=?,
+  ~ogIllustration: string=?,
 ) => React.element

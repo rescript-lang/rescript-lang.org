@@ -92,7 +92,38 @@ let extractDocumentText = async response => {
       ),
     )->Option.getOr("ReScript")
 
-  (title, description)
+  (title, description, html->extractMetaContent("rescript-og-illustration"))
+}
+
+type nodeBuffer
+@module("node:buffer") @scope("Buffer")
+external bufferFrom: ArrayBuffer.t => nodeBuffer = "from"
+@send external bufferToString: (nodeBuffer, string) => string = "toString"
+@get external arrayBufferByteLength: ArrayBuffer.t => int = "byteLength"
+
+// Only accept a published blog image from the same Pages asset binding.
+let loadIllustration = async (~assets, ~origin, path) => {
+  if !(/^\/blog\/[a-zA-Z0-9][a-zA-Z0-9_-]*\.(jpg|jpeg|png)$/->RegExp.test(path)) {
+    None
+  } else {
+    try {
+      let response = await assets->fetchAsset(origin ++ path)
+      let contentType = response.headers->Headers.get("content-type")->Null.toOption
+      switch contentType {
+      | Some(("image/jpeg" | "image/png") as mime) if response.ok =>
+        let bytes = await response->Response.arrayBuffer
+        if bytes->arrayBufferByteLength > 262144 {
+          None
+        } else {
+          let base64 = bytes->bufferFrom->bufferToString("base64")
+          Some("data:" ++ mime ++ ";base64," ++ base64)
+        }
+      | _ => None
+      }
+    } catch {
+    | _ => None
+    }
+  }
 }
 
 let splitPreviewText = (~title, ~description) => {
@@ -150,10 +181,15 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
         if !(pageResponse->isHtmlResponse) {
           textResponse(~status=415, "Open Graph image URL must return an HTML document")
         } else {
-          let (title, description) = await pageResponse->extractDocumentText
+          let (title, description, illustrationPath) = await pageResponse->extractDocumentText
+          let illustration = switch illustrationPath {
+          | Some(path) => await loadIllustration(~assets, ~origin=requestUrl.origin, path)
+          | None => None
+          }
+          let illustrated = illustration->Option.isSome
           let (title, subTitle, description) = splitPreviewText(~title, ~description)
 
-          await Cloudflare.imageResponse(
+          let response = await Cloudflare.imageResponse(
             <div
               style={{
                 width: "1200px",
@@ -170,37 +206,91 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                 boxSizing: "border-box",
               }}
             >
-              <img
-                src="https://rescript-lang.org/brand/rescript-logo.svg"
-                style={{
-                  maxWidth: "300px",
-                  objectFit: "contain",
-                  marginBottom: "10px",
-                }}
-              />
+              {switch illustration {
+              | Some(src) =>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    height: "200px",
+                    flexShrink: "0",
+                    paddingTop: "60px",
+                    boxSizing: "border-box",
+                  }}
+                >
+                  <img
+                    src="https://rescript-lang.org/brand/rescript-logo.svg"
+                    style={{width: "300px", height: "72px", objectFit: "contain"}}
+                  />
+                  <img
+                    src
+                    style={{
+                      width: "550px",
+                      height: "139px",
+                      objectFit: "cover",
+                      borderRadius: "14px",
+                    }}
+                  />
+                </div>
+              | None =>
+                <img
+                  src="https://rescript-lang.org/brand/rescript-logo.svg"
+                  style={{
+                    maxWidth: "300px",
+                    objectFit: "contain",
+                    marginBottom: "10px",
+                  }}
+                />
+              }}
               <h1
-                style={{
-                  fontSize: "64px",
-                  fontWeight: "600",
-                  marginBottom: "20px",
-                  maxWidth: "996px",
-                  fontFamily: "heading",
-                  textWrap: "balance",
-                }}
+                style={illustrated
+                  ? {
+                      fontSize: "64px",
+                      fontWeight: "600",
+                      marginTop: "16px",
+                      marginBottom: "20px",
+                      lineHeight: "72px",
+                      maxHeight: "144px",
+                      maxWidth: "1080px",
+                      overflow: "hidden",
+                      wordBreak: "break-word",
+                      fontFamily: "heading",
+                    }
+                  : {
+                      fontSize: "64px",
+                      fontWeight: "600",
+                      marginBottom: "20px",
+                      maxWidth: "996px",
+                      fontFamily: "heading",
+                      textWrap: "balance",
+                    }}
               >
                 {React.string(title)}
               </h1>
               {switch subTitle {
               | Some(subTitle) =>
                 <h2
-                  style={{
-                    fontSize: "40px",
-                    fontWeight: "600",
-                    marginBottom: "20px",
-                    maxWidth: "996px",
-                    fontFamily: "heading",
-                    textWrap: "balance",
-                  }}
+                  style={illustrated
+                    ? {
+                        fontSize: "40px",
+                        fontWeight: "600",
+                        marginBottom: "20px",
+                        maxWidth: "1080px",
+                        maxHeight: "48px",
+                        lineHeight: "48px",
+                        overflow: "hidden",
+                        fontFamily: "heading",
+                      }
+                    : {
+                        fontSize: "40px",
+                        fontWeight: "600",
+                        marginBottom: "20px",
+                        maxWidth: "996px",
+                        fontFamily: "heading",
+                        textWrap: "balance",
+                      }}
                 >
                   {React.string(subTitle)}
                 </h2>
@@ -246,6 +336,12 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
               ],
             },
           )
+
+          // Illustrated cards should pick up changes to the article or the template.
+          if illustrationPath->Option.isSome {
+            response.headers->Headers.set(~name="cache-control", ~value="public, max-age=3600")
+          }
+          response
         }
       }
     }

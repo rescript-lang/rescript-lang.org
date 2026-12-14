@@ -13,6 +13,7 @@ let make = (
   ~ogDescription=?,
   ~ogTitle=?,
   ~ogImage=?,
+  ~ogIllustration=?,
 ) => {
   let location = ReactRouter.useLocation()
   let search = location.search->Option.getOr("")
@@ -38,7 +39,8 @@ let make = (
   let ogImage = switch ogImage {
   | None
   | Some("") =>
-    Util.Url.makeOpenGraphImageUrl(pageUrl)
+    let suffix = ogIllustration->Option.isSome ? "&illustrated=1" : ""
+    Util.Url.makeOpenGraphImageUrl(pageUrl) ++ suffix
   | Some(ogImage) => ogImage
   }
 
@@ -71,6 +73,11 @@ let make = (
     <meta key="og:title" property="og:title" content=ogTitle />
     <meta key="og:description" property="og:description" content=ogDescription />
     <meta key="og:image" property="og:image" content=ogImage />
+    {switch ogIllustration {
+    | Some(path) =>
+      <meta key="rescript-og-illustration" name="rescript-og-illustration" content=path />
+    | None => React.null
+    }}
 
     /* Twitter Meta */
     <meta key="twitter:title" name="twitter:title" content=ogTitle />
