@@ -1,0 +1,17 @@
+[package]
+name = "rescript-let-unwrap-video"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+fframes = { version = "=1.4.4", features = ["cli", "h264", "libav-agree-gpl"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+fframes_skia_renderer = { version = "=1.4.4", features = ["metal"], optional = true }
+
+[features]
+metal = ["dep:fframes_skia_renderer"]
+
+[profile.release]
+codegen-units = 16
