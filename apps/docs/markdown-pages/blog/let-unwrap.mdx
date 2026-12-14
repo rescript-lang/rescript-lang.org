@@ -1,0 +1,137 @@
+---
+author: rescript-team
+date: "2026-12-15"
+previewImg: /blog/let-unwrap-card.jpg
+articleImg: /blog/let-unwrap-hero.jpg
+ogIllustration: true
+title: "Feature Showcase: let?"
+description: |
+  See how let unwrap keeps chains of Result and Option operations flat without repeating the early-return cases.
+---
+
+ReScript’s `let?` syntax, pronounced “let unwrap,” lets you choose which `result` or `option` case continues. The opposite case ends the current block and returns the original value unchanged.
+
+The feature has been available experimentally since ReScript 12. The examples below use the ReScript 13 preview compiler with `LetUnwrap` enabled. Choose **Edit example → Compile** to see the JavaScript or a compiler diagnostic, or **Open in Playground** to take the example with you.
+
+## Flatten a chain of Results
+
+Suppose fetching, decoding, and checking a user can each fail. Nested `switch` expressions spell out every early return:
+
+<details>
+  <summary>Show the example’s types and function signatures</summary>
+
+```res prelude
+type user = { id: string, name: string, token: string}
+external fetchUser: string => promise<result<JSON.t, [> #NetworkError | #UserNotFound | #Unauthorized]>> = "fetchUser"
+external decodeUser: JSON.t => result<user, [> #DecodeError]> = "decodeUser"
+external ensureUserActive: user => promise<result<unit, [> #UserNotActive]>> = "ensureUserActive"
+```
+
+</details>
+
+```res playground with-prelude
+let getUser = async id =>
+  switch await fetchUser(id) {
+  | Error(error) => Error(error)
+  | Ok(res) =>
+    switch decodeUser(res) {
+    | Error(error) => Error(error)
+    | Ok(decodedUser) =>
+      switch await ensureUserActive(decodedUser) {
+      | Error(error) => Error(error)
+      | Ok() => Ok(decodedUser)
+      }
+    }
+  }
+```
+
+The compiler already flattens those nested expressions into checks and early returns. With `let?`, you can write the same sequence without the nesting or the repeated `Error` branches:
+
+```res playground with-prelude
+let getUser = async id => {
+  let? Ok(user) = await fetchUser(id)
+  let? Ok(decodedUser) = decodeUser(user)
+  let? Ok() = await ensureUserActive(decodedUser)
+  Ok(decodedUser)
+}
+```
+
+<details open style={{ paddingBottom: "1rem" }}>
+  <summary>Show or hide the code animation</summary>
+  <picture style={{ display: "block", paddingTop: "0.5rem" }}>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-result-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-result-morph.webp"
+      alt="Three nested switch expressions become three flat let? bindings. The same calls run in order, and the first Error is returned."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
+
+The first `Error` is returned unchanged, so the remaining calls don’t run. The caller still receives a `result` to handle. An async call that rejects still rejects; `let?` doesn’t catch exceptions.
+
+## Chain Option lookups
+
+Look up a contact and then their first email. Both bracket lookups return an `option`. If either entry is missing, the function returns `None` without running the remaining steps.
+
+```res playground
+type contact = {emails: array<string>}
+
+let getEmail = (contacts, i) => {
+  let? Some(contact) = contacts[i]
+  let? Some(email) = contact.emails[0]
+  Some(email->String.toLowerCase)
+}
+```
+
+<details open style={{ paddingBottom: "1rem" }}>
+  <summary>Show or hide the Option code animation</summary>
+  <picture style={{ display: "block", paddingTop: "0.5rem" }}>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-option-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-option-morph.webp"
+      alt="Two nested switch expressions become two flat let? bindings. A missing contact or email returns None."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
+
+## Match the other way around
+
+You can also continue on `Error(...)` or `None`. Here, the first function replaces a decoding error with a friendlier message but leaves `Ok` alone. The second supplies a fallback only for `None`.
+
+```res playground
+let withFriendlyError = result => {
+  let? Error(_) = result
+  Error("This could not be decoded!")
+}
+
+let withFallback = option => {
+  let? None = option
+  Some("No email on file")
+}
+```
+
+A `let?` binding is local to a block, not a top-level declaration. A single chain can’t mix `result` and `option`.
+
+## Try it in your project
+
+On the ReScript 13 preview used here, add this to `rescript.json`:
+
+```json
+{
+  "experimental-features": {
+    "LetUnwrap": true
+  }
+}
+```
+
+Try it in a function that chains a few fallible steps. If it makes the flow easier to follow, or if you’d rather keep `switch` in your case, we’d love to hear about it in the [forum](https://forum.rescript-lang.org/).

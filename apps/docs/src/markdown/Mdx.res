@@ -201,4 +201,42 @@ let anchorLinkPlugin = (tree, _vfile) => {
 
 let anchorLinkPlugin = makePlugin(_options => (tree, vfile) => anchorLinkPlugin(tree, vfile))
 
-let plugins = [remarkLinkPlugin, gfm, remarkReScriptPreludePlugin, anchorLinkPlugin]
+// Turn only explicitly marked fences into interactive examples. Keeping the
+// source in normal fences also lets the documentation tooling extract it.
+let playgroundExamplesPlugin = makePlugin(_options =>
+  (tree, _vfile) => {
+    let prelude = ref([])
+    visit(tree, "code", node =>
+      if node["lang"] === "res" && node["meta"] === "prelude" {
+        prelude.contents->Array.push(node["value"])
+      }
+    )
+    visit(tree, "code", node => {
+      let meta = node["meta"]
+      if node["lang"] === "res" && (meta === "playground" || meta === "playground with-prelude") {
+        let sourcePrelude =
+          meta === "playground with-prelude" ? prelude.contents->Array.join("\n") : ""
+        let attributes = [
+          {"type": "mdxJsxAttribute", "name": "code", "value": node["value"]},
+          {
+            "type": "mdxJsxAttribute",
+            "name": "prelude",
+            "value": sourcePrelude,
+          },
+        ]
+        node["type"] = "mdxJsxFlowElement"
+        node["name"] = "PlaygroundExample"
+        node["attributes"] = attributes
+        node["children"] = []
+      }
+    })
+  }
+)
+
+let plugins = [
+  remarkLinkPlugin,
+  gfm,
+  playgroundExamplesPlugin,
+  remarkReScriptPreludePlugin,
+  anchorLinkPlugin,
+]

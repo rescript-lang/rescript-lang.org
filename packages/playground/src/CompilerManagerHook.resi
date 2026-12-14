@@ -72,3 +72,5 @@ let useCompilerManager: (
   ~syncUrl: bool=?,
   ~versions: array<Semver.t>,
 ) => (state, action => unit)
+
+let compileExample: (~version: Semver.t, string) => promise<result<CompilationResult.t, string>>
