@@ -1,94 +1,96 @@
 ---
 author: rescript-team
-date: "2025-11-18"
-badge: roadmap
-title: "Refined regex, dicts and variant type spreads"
+date: "2026-12-22"
+title: "Feature Showcase: From a Webhook to a Typed Event"
 description: |
-  ReScript 12 comes with plenty of quality-of-life improvements like native regex and dict syntax and refined variant variant type spread.
+  Decode a shipping webhook with dictionary patterns and a regex literal, then route the typed event with a variant spread.
 ---
 
-# ReScript v12 — Simpler, Safer, Smarter
+A shipping provider sends you JSON when a parcel arrives. Your app only needs the tracking ID, the recipient’s city, and their postal code. It also needs to tell a delivery apart from a delay or a health-check ping.
 
-ReScript 12 has landed with a fresh batch of quality-of-life improvements that make your code cleaner, safer, and more expressive. The stars of this release: **first-class regex**, **native dictionaries with pattern matching**, and **refined variant type spreads**.
-
-Each of these features makes ReScript smoother to write, easier to read, and a lot more fun to work with.
-
----
-
-## 1. First-Class Regex
-
-ReScript v12 introduces **native regex literals**, using the same syntax as JavaScript:
-
-```res
-let pattern = /foo-bar(\d+)/g
-let result = String.match("foo-bar123 and foo-bar456", pattern)
-```
-
-It feels just like JS — but with ReScript’s type safety on your side. Perfect for validating user input, parsing filenames, or searching through text, without having to rely on interop wrappers.
-
-In short: the power of JS regex, now fully typed and built right in.
-
----
-
-## 2. `dict{}` Literals and Pattern Matching
-
-Meet `dict{}` — ReScript’s new, native syntax to handle dynamic key/value data. Define and destructure dictionaries with the same simplicity and safety you expect from the language:
-
-```res
-let d = dict{"A": 5, "B": 6}
-
-let maybeB = d->Dict.get("B")
-
-let result = switch d {
-| dict{"B": b, "C": ?c} => Some((b, c))
-| _ => None
+```json
+{
+  "event": "delivered",
+  "trackingId": "PKG-123456",
+  "recipient": {
+    "city": "Vienna",
+    "postalCode": "1010"
+  }
 }
 ```
 
-- `dict{...}` creates a dictionary literal.
-- `dict{"B": b}` extracts a specific key’s value.
-- `?c` marks a key as optional, returning an `option` type.
+Here’s one way to handle that payload in ReScript 12. The examples build on each other and use no experimental flags.
 
-Whether you’re dealing with JSON, metadata, or flexible configuration objects, this syntax keeps things clean and type-safe.
+## Keep the recipient type where it belongs
 
----
+The recipient’s address fields are only useful as part of a delivery. We can define them right inside the record, rather than naming a separate type we never use on its own.
 
-## 3. Variant Type Spreads
+```res prelude
+type delivery = {
+  trackingId: string,
+  recipient: {
+    city: string,
+    postalCode: string,
+  },
+}
 
-Variants (sum types) are among ReScript’s most powerful features — and they just leveled up.
+type shippingEvent = Delivered(delivery) | Delayed(string)
+type webhookEvent = | ...shippingEvent | Ping
+```
 
-Before v12, you could reuse constructors from another variant with type spread. That was already handy, but often you also wanted to reuse the functions tied to those base types. Starting in v12, you can pattern-match and cast to the base types all at once, with a clean new syntax:
+This is an ordinary nested record, not a special runtime representation. The compiler creates a record type for the nested fields behind the scenes. It’s handy when writing bindings, too: the type definition can follow the shape of the JavaScript object without a separate declaration for every nested piece.
+
+`webhookEvent` includes the constructors of `shippingEvent` and adds `Ping`. We’ll use that distinction when routing the decoded value.
+
+## Decode the JSON at the boundary
+
+Dictionary patterns match the fields we need without listing every field the provider might send. `JSON.String(...)` checks a field’s type. The regex guard then checks the format of the tracking ID.
 
 ```res
-type pets = Cat | Dog
-type fish = Cod | Salmon
-type animals = | ...pets | ...fish
+let trackingIdPattern = /^PKG-[0-9]{6}$/
 
-let greet = (a: animals) =>
-  switch a {
-  | ...pets as pet => greetPet(pet)
-  | ...fish as f => greetFish(f)
+let decode = (json: JSON.t): option<webhookEvent> =>
+  switch json {
+  | JSON.Object(dict{
+      "event": JSON.String("delivered"),
+      "trackingId": JSON.String(trackingId),
+      "recipient": JSON.Object(dict{
+        "city": JSON.String(city),
+        "postalCode": JSON.String(postalCode),
+      }),
+    }) if trackingIdPattern->RegExp.test(trackingId) =>
+    Some(Delivered({trackingId, recipient: {city, postalCode}}))
+  | JSON.Object(dict{"event": JSON.String("delayed"), "reason": JSON.String(reason)}) =>
+    Some(Delayed(reason))
+  | JSON.Object(dict{"event": JSON.String("ping")}) => Some(Ping)
+  | _ => None
   }
 ```
 
-It’s now easier than ever to compose, extend, and organize your types — without sacrificing clarity or exhaustiveness.
+A delivery with `"trackingId": "PKG-123456"` and a recipient with string values for both fields becomes `Some(Delivered(...))`. An ID such as `"PKG-1"`, a missing postal code, or a numeric postal code all produce `None`. Extra fields don’t prevent a match.
 
----
+The `/^PKG-[0-9]{6}$/` literal uses JavaScript’s regex syntax and compiles to a JavaScript regular expression. It checks the ID’s shape; it doesn’t verify the sender or authenticate the webhook.
 
-## Wrapping Up
+## Route the shipping events together
 
-ReScript v12 focuses on developer happiness: small changes that make a big difference in daily coding.
+The shipping handler only accepts `shippingEvent`. In the wider switch, `...shippingEvent as shipping` matches either shipping constructor and narrows the value to that type. The handler never sees a ping.
 
-| Feature                         | What It Brings                           |
-| ------------------------------- | ---------------------------------------- |
-| **Regex literals**              | Native syntax, no interop needed         |
-| **`dict{}`\*\*** + matching\*\* | Safer, more expressive dynamic data      |
-| **Variant spreads**             | Reusable and composable type hierarchies |
+```res
+let describeShipping = (event: shippingEvent) =>
+  switch event {
+  | Delivered({trackingId, recipient: {city}}) => trackingId ++ " arrived in " ++ city
+  | Delayed(reason) => "Delayed: " ++ reason
+  }
 
-Whether you’re parsing data, modelling complex states, or cleaning up old interop code, these new tools help you write expressive, reliable ReScript with less effort.
+let describe = (event: webhookEvent) =>
+  switch event {
+  | ...shippingEvent as shipping => describeShipping(shipping)
+  | Ping => "pong"
+  }
+```
 
----
+For a delivery to Vienna, `describe` returns `"PKG-123456 arrived in Vienna"`. A ping returns `"pong"`. The switch is exhaustive without a catch-all: if you add another webhook-only constructor, the compiler points out where it still needs handling.
 
-### Final Thought
+The dictionary and regex checks stay at the boundary. From there on, the rest of the app works with a typed event instead of checking JSON fields again.
 
-ReScript 12 isn’t just an update — it’s a smoother, friendlier version of the language you already love. Give it a try, and you’ll feel the difference right away.
+_Originally drafted by [tsnobip](https://github.com/tsnobip)._
