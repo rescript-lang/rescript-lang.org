@@ -9,7 +9,7 @@ description: |
   See how let unwrap keeps chains of Result and Option operations flat without repeating the early-return cases.
 ---
 
-When each step depends on the last, nested `switch` expressions can hide the work you’re trying to do. ReScript’s `let?` syntax, pronounced “let unwrap,” keeps the successful path readable: unwrap the value you need and return early if you get an `Error` or `None`.
+ReScript’s `let?` syntax, pronounced “let unwrap,” lets you choose which `result` or `option` case continues. If the pattern matches, execution continues. If it doesn’t, the function returns the original value early.
 
 `let?` has been available as an opt-in experimental feature since ReScript 12. It may become non-experimental in ReScript 13. For now, you can [enable it in your project](#try-it-in-rescript-12).
 
