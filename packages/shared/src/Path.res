@@ -66,6 +66,7 @@ type t = [
   | #"/blog/new-rescript-logo"
   | #"/blog/reactive-analysis"
   | #"/blog/reforging-build-system"
+  | #"/blog/regex-dicts-variant-type-spread"
   | #"/blog/release-10-0-0"
   | #"/blog/release-10-1"
   | #"/blog/release-11-0-0"
