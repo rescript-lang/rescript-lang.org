@@ -119,7 +119,7 @@ let make = (props: props) => {
       }
     : React.null
 
-  let {date, author, co_authors, title, description, articleImg} = frontmatter
+  let {date, author, co_authors, title, description, articleImg, ?ogImage} = frontmatter
 
   <MainLayout>
     <div className="w-full">
@@ -127,6 +127,7 @@ let make = (props: props) => {
         siteName="ReScript Blog"
         title={title ++ " | ReScript Blog"}
         description=?{description->Nullable.toOption}
+        ogImage=?{ogImage->Option.map(Util.Url.makeAbsoluteUrl)}
       />
       <div className="mb-10 md:mb-20">
         <BlogHeader
