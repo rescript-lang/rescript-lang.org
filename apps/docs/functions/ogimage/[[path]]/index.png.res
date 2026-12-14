@@ -189,6 +189,7 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
           let illustrated = illustration->Option.isSome
           let (title, subTitle, description) = splitPreviewText(~title, ~description)
           let subTitle = illustrated && subTitle == Some("ReScript Blog") ? None : subTitle
+          let hasSubtitle = subTitle->Option.isSome
 
           let response = await Cloudflare.imageResponse(
             <div
@@ -214,29 +215,57 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "flex-start",
-                    width: "100%",
-                    height: "330px",
-                    flexShrink: "0",
-                    paddingTop: "38px",
-                    boxSizing: "border-box",
+                    width: "1080px",
+                    flexGrow: "1",
+                    minHeight: "0px",
                   }}
                 >
                   <img
                     src="https://rescript-lang.org/brand/rescript-logo.svg"
-                    style={{width: "250px", height: "60px", objectFit: "contain", flexShrink: "0"}}
-                  />
-                  <img
-                    src
                     style={{
-                      width: "840px",
-                      height: "200px",
-                      alignSelf: "center",
-                      marginTop: "14px",
+                      width: "250px",
+                      height: "60px",
+                      marginTop: "38px",
+                      objectFit: "contain",
                       flexShrink: "0",
-                      objectFit: "cover",
-                      borderRadius: "14px",
                     }}
                   />
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexGrow: "1",
+                      flexShrink: "1",
+                      minHeight: "0px",
+                      width: "100%",
+                      padding: "8px 0",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: hasSubtitle ? "660px" : "840px",
+                        height: hasSubtitle ? "176px" : "224px",
+                        maxHeight: "100%",
+                        overflow: "hidden",
+                        borderRadius: "16px",
+                      }}
+                    >
+                      <img
+                        src
+                        style={{
+                          width: hasSubtitle ? "780px" : "990px",
+                          height: hasSubtitle ? "176px" : "224px",
+                          objectFit: "cover",
+                          flexShrink: "0",
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
               | None =>
                 <img
@@ -253,10 +282,11 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                   ? {
                       fontSize: "58px",
                       fontWeight: "600",
-                      marginTop: "auto",
+                      marginTop: "0px",
                       marginBottom: "10px",
                       lineHeight: "66px",
                       maxHeight: "132px",
+                      flexShrink: "0",
                       maxWidth: "1080px",
                       overflow: "hidden",
                       wordBreak: "break-word",
@@ -284,6 +314,7 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                         marginBottom: "12px",
                         maxWidth: "1080px",
                         maxHeight: "38px",
+                        flexShrink: "0",
                         lineHeight: "38px",
                         overflow: "hidden",
                         fontFamily: "heading",
@@ -316,6 +347,7 @@ let renderImage = async (~assets, ~requestUrl: URLAPI.url, ~targetUrl: URLAPI.ur
                   // extra space since X wants to overlay the text
                   maxWidth: illustrated ? "1080px" : "900px",
                   maxHeight: illustrated ? "64px" : "108px",
+                  flexShrink: illustrated ? "0" : "1",
                   overflow: illustrated ? "hidden" : "visible",
                   textWrap: "pretty",
                 }}
