@@ -1073,3 +1073,22 @@ test("keeps todo diagnostics stable across different build directories", async (
   );
   assert.equal((await run({ docsRoot, tempRoot, logger })).mismatchCount, 1);
 });
+
+test("the v13 let? showcase JS tabs match the compiler", async (t) => {
+  let tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "let-unwrap-tabs-"));
+  t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
+  let { logger, warnings } = makeLogger();
+  let article = fs.readFileSync(
+    new URL("../../markdown-pages/blog/let-unwrap.mdx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(collectCodeTabPairs(article).pairs.length, 4);
+  let result = await run({
+    tempRoot,
+    logger,
+    patterns: ["../blog/let-unwrap.mdx"],
+    experimentalFeatures: { LetUnwrap: true },
+  });
+  assert.equal(result.checkedFiles, 1);
+  assert.equal(result.success, true, warnings.join("\n"));
+});

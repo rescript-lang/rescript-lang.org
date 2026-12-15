@@ -70,7 +70,7 @@ module Toggle = {
   }
 
   @react.component
-  let make = (~tabs: array<tab>) => {
+  let make = (~tabs: array<tab>, ~playgroundUrl=?) => {
     let (selected, setSelected) = React.useState(_ => 0)
 
     switch tabs {
@@ -158,9 +158,13 @@ module Toggle = {
         let playgroundLinkButton =
           tab->isReScript
             ? <Link.String
-                to={`/try?code=${LzString.lzString.compressToEncodedURIComponent(
-                    tab.code,
-                  )}&version=v${CompilerVersion.current}`}
+                to={switch playgroundUrl {
+                | Some(url) => url
+                | None =>
+                  `/try?code=${LzString.lzString.compressToEncodedURIComponent(
+                      tab.code,
+                    )}&version=v${CompilerVersion.current}`
+                }}
                 target="_blank"
               >
                 {/* ICON Link to PLAYGROUND */}

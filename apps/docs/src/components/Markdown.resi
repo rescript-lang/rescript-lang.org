@@ -91,7 +91,11 @@ module Code: {
 
 module CodeTab: {
   @react.component
-  let make: (~children: React.element, ~labels: array<string>=?) => React.element
+  let make: (
+    ~children: React.element,
+    ~labels: array<string>=?,
+    ~playgroundUrl: string=?,
+  ) => React.element
 }
 
 module Blockquote: {

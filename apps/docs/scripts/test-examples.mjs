@@ -22,9 +22,18 @@ const rescriptReactPackageRoot = path.dirname(
   require.resolve("@rescript/react/package.json"),
 );
 
-let makeRescriptJson = ({ preserve = false, module = "esmodule" } = {}) => `{
+let makeRescriptJson = ({
+  preserve = false,
+  module = "esmodule",
+  experimentalFeatures = {},
+} = {}) => `{
   "name": "temp",
-  "namespace": false,
+  "namespace": false,${
+    Object.keys(experimentalFeatures).length === 0
+      ? ""
+      : `
+  "experimental-features": ${JSON.stringify(experimentalFeatures)},`
+  }
   "jsx": {
     "version": 4${preserve ? ',\n    "preserve": true' : ""}
   },
@@ -480,11 +489,12 @@ let ensureTempProject = ({
   tempRoot,
   preserve = false,
   module = "esmodule",
+  experimentalFeatures = {},
 }) => {
   fs.mkdirSync(path.join(tempRoot, "src"), { recursive: true });
   fs.writeFileSync(
     path.join(tempRoot, "rescript.json"),
-    makeRescriptJson({ preserve, module }),
+    makeRescriptJson({ preserve, module, experimentalFeatures }),
   );
   fs.writeFileSync(tempModulePath(tempRoot, "res"), "");
   let tempNodeModules = path.join(tempRoot, "node_modules", "@rescript");
@@ -517,10 +527,11 @@ export let run = async ({
   logger = console,
   update = false,
   includeBlog = false,
+  experimentalFeatures = {},
   patterns = ["{manual,react,guides}/**/*.mdx", "../syntax-lookup/**/*.mdx"],
 } = {}) => {
   logger.log("Running tests...");
-  ensureTempProject({ tempRoot });
+  ensureTempProject({ tempRoot, experimentalFeatures });
   let projects = new Map();
   let currentBlocks = [];
   let outputProject = (kind) => {
@@ -528,6 +539,7 @@ export let run = async ({
       let root = path.join(tempRoot, kind);
       ensureTempProject({
         tempRoot: root,
+        experimentalFeatures,
         preserve: kind === "preserve",
         module: kind === "commonjs" ? "commonjs" : "esmodule",
       });

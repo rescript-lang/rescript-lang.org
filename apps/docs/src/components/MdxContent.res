@@ -72,7 +72,6 @@ let components = {
   // Custom MDX components
   "Cite": Markdown.Cite.make,
   "CodeTab": Markdown.CodeTab.make,
-  "PlaygroundExample": PlaygroundExample.make,
   "Image": Markdown.Image.make,
   "Info": Markdown.Info.make,
   "Intro": Markdown.Intro.make,
