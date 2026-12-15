@@ -1,0 +1,234 @@
+---
+author: rescript-team
+date: "2026-12-15"
+previewImg: /blog/let-unwrap-card.jpg
+articleImg: /blog/let-unwrap-hero.jpg
+ogIllustration: true
+title: "Feature Showcase: let?"
+description: |
+  See how let unwrap keeps chains of Result and Option operations flat without repeating the early-return cases.
+---
+
+ReScript’s `let?` syntax, pronounced “let unwrap,” lets you choose which `result` or `option` case continues. The opposite case ends the current block and returns the original value unchanged.
+
+The feature has been available experimentally since ReScript 12. The examples below use the ReScript 13 preview compiler with `LetUnwrap` enabled. Switch to **JS Output** to see what the compiler generates, or use the open icon to try the example in the Playground.
+
+## Flatten a chain of Results
+
+Suppose fetching, decoding, and checking a user can each fail. Nested `switch` expressions spell out every early return:
+
+<details>
+  <summary>Show the example’s types and function signatures</summary>
+
+```res prelude
+type user = { id: string, name: string, token: string}
+external fetchUser: string => promise<result<JSON.t, [> #NetworkError | #UserNotFound | #Unauthorized]>> = "fetchUser"
+external decodeUser: JSON.t => result<user, [> #DecodeError]> = "decodeUser"
+external ensureUserActive: user => promise<result<unit, [> #UserNotActive]>> = "ensureUserActive"
+```
+
+</details>
+
+<CodeTab labels={["ReScript", "JS Output"]} playgroundUrl="/try?version=13.0.0-alpha.7&module=esmodule&experiments=LetUnwrap&code=C4TwDgpgBArgzhATlAvFA3lAlgEwFxRzCJYB2A5gDRSkCGAthAUSRdcAPYDWEpzxZcgF8AUBAAewJHQA2UAGYRgAYwAWAVQSJ%2BrcqgB8UMIg70sCADyIIcGDOAWAUgGUA8gDkAdMGoBtQwDE7koA7hyIXACiiCbIAD5QAZpI7hzAAGIcMKQ4UAlJdDDAquFYAF4QOAC6%2BoZoAESKKhpa9WKS0rRyOBDKHD3J2lAuHt4GUNa29hbwSH6BACK9-RDRsTWoUPU9fQOt7VKIslC8ttaDAILKwFgAbkywWuPGpuYQVjZ2DtlYPlD%2BiUGqWAVxu9xqdS2pxg5y0oLuEDaIhkSig5CUg02tDgIFIymwuRQ%2BhEUEIIV%2BaigtBCtF%2BCiUakGAApcABKDAkvJQNbhJlIWLsoncmK8-nhVmchKuLhMyaC4mk0lwcnNKA7FbMuUcxVcnmIPkixDy4WxA0CzmkqUy9U9HCDeUWxXKimqKk0unQ2FIeH3Jk2yr27U63WGs3i8Z6sNGx2WqDSpnG%2BP%2Bu1aCXBqCiHWZjNAA">
+
+```res
+let getUser = async id =>
+  switch await fetchUser(id) {
+  | Error(error) => Error(error)
+  | Ok(res) =>
+    switch decodeUser(res) {
+    | Error(error) => Error(error)
+    | Ok(decodedUser) =>
+      switch await ensureUserActive(decodedUser) {
+      | Error(error) => Error(error)
+      | Ok() => Ok(decodedUser)
+      }
+    }
+  }
+```
+
+```js
+async function getUser(id) {
+  let error = await fetchUser(id);
+  if (error.TAG !== "Ok") {
+    return { TAG: "Error", _0: error._0 };
+  }
+  let error$1 = decodeUser(error._0);
+  if (error$1.TAG !== "Ok") {
+    return { TAG: "Error", _0: error$1._0 };
+  }
+  let decodedUser = error$1._0;
+  let error$2 = await ensureUserActive(decodedUser);
+  if (error$2.TAG === "Ok") {
+    return { TAG: "Ok", _0: decodedUser };
+  } else {
+    return { TAG: "Error", _0: error$2._0 };
+  }
+}
+
+export { getUser };
+```
+
+</CodeTab>
+
+The compiler already flattens those nested expressions into checks and early returns. With `let?`, you can write the same sequence without the nesting or the repeated `Error` branches:
+
+<CodeTab labels={["ReScript", "JS Output"]} playgroundUrl="/try?version=13.0.0-alpha.7&module=esmodule&experiments=LetUnwrap&code=C4TwDgpgBArgzhATlAvFA3lAlgEwFxRzCJYB2A5gDRSkCGAthAUSRdcAPYDWEpzxZcgF8AUBAAewJHQA2UAGYRgAYwAWAVQSJ%2BrcqgB8UMIg70sCADyIIcGDOAWAUgGUA8gDkAdMGoBtQwDE7koA7hyIXACiiCbIAD5QAZpI7hzAAGIcMKQ4UAlJdDDAquFYAF4QOAC6%2BoZoAESKKhpa9WKS0rRyOBDKHD3J2lAuHt4GUNa29hbwSH6BACK9-RDRsTWoUPU9fQOt7VKIslC8ttaDAILKwFgAbkywWuPGpuYQVjZ2DtlYPlD%2BiUGqWAVxu9xqdS2pxg5y0oLuEDaIhkSig5CUg02tDgIFIymwuRQhnQIigUBRwAA-FBXFwABSzRAASixIVovwUSjUgzpuCZpPJSmptLpOxWOEGLLQYr2SAZWn5ZIpwvpUqgtDZHOhsKQ8PuouWPQlCoFIpllUlIiEQA">
+
+```res
+let getUser = async id => {
+  let? Ok(user) = await fetchUser(id)
+  let? Ok(decodedUser) = decodeUser(user)
+  let? Ok() = await ensureUserActive(decodedUser)
+  Ok(decodedUser)
+}
+```
+
+```js
+async function getUser(id) {
+  let user = await fetchUser(id);
+  if (user.TAG !== "Ok") {
+    return user;
+  }
+  let decodedUser = decodeUser(user._0);
+  if (decodedUser.TAG !== "Ok") {
+    return decodedUser;
+  }
+  let decodedUser$1 = decodedUser._0;
+  let x = await ensureUserActive(decodedUser$1);
+  if (x.TAG === "Ok") {
+    return { TAG: "Ok", _0: decodedUser$1 };
+  } else {
+    return x;
+  }
+}
+
+export { getUser };
+```
+
+</CodeTab>
+
+<details open style={{ paddingBottom: "1rem" }}>
+  <summary>Show or hide the code animation</summary>
+  <picture style={{ display: "block", paddingTop: "0.5rem" }}>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-result-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-result-morph.webp"
+      alt="Three nested switch expressions become three flat let? bindings. The same calls run in order, and the first Error is returned."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
+
+The first `Error` is returned unchanged, so the remaining calls don’t run. The caller still receives a `result` to handle. An async call that rejects still rejects; `let?` doesn’t catch exceptions.
+
+## Chain Option lookups
+
+Look up a contact and then their first email. Both bracket lookups return an `option`. If either entry is missing, the function returns `None` without running the remaining steps.
+
+<CodeTab labels={["ReScript", "JS Output"]} playgroundUrl="/try?version=13.0.0-alpha.7&module=esmodule&experiments=LetUnwrap&code=C4TwDgpgBAxg9gO2AQxsKBeKBvCBbZASwBsBnALimQCdrkQAeU4awhAcwD4BfAKF%2BIR07IQFECJTFAAU8JKmCkANFEIBKTJxy8oUQcAD8UAMpw8EWYhRoNWOdcUBtQgF0deoUdPnp%2BIsVtYKwUAOj8SUkcABjddbwtw4gBaTmMWNnYQ4DgAGTgAdwhqAGFkUgg1Xm4gA">
+
+```res
+type contact = {emails: array<string>}
+
+let getEmail = (contacts, i) => {
+  let? Some(contact) = contacts[i]
+  let? Some(email) = contact.emails[0]
+  Some(email->String.toLowerCase)
+}
+```
+
+```js
+function getEmail(contacts, i) {
+  let contact = contacts[i];
+  if (contact === undefined) {
+    return contact;
+  }
+  let email = contact.emails[0];
+  if (email !== undefined) {
+    return email.toLowerCase();
+  } else {
+    return email;
+  }
+}
+
+export { getEmail };
+```
+
+</CodeTab>
+
+<details open style={{ paddingBottom: "1rem" }}>
+  <summary>Show or hide the Option code animation</summary>
+  <picture style={{ display: "block", paddingTop: "0.5rem" }}>
+    <source
+      media="(prefers-reduced-motion: reduce)"
+      srcSet="/blog/let-unwrap-option-still.webp"
+    />
+    <img
+      src="/blog/let-unwrap-option-morph.webp"
+      alt="Two nested switch expressions become two flat let? bindings. A missing contact or email returns None."
+      width={960}
+      height={510}
+    />
+  </picture>
+</details>
+
+## Match the other way around
+
+You can also continue on `Error(...)` or `None`. Here, the first function replaces a decoding error with a friendlier message but leaves `Ok` alone. The second supplies a fallback only for `None`.
+
+<CodeTab labels={["ReScript", "JS Output"]} playgroundUrl="/try?version=13.0.0-alpha.7&module=esmodule&experiments=LetUnwrap&code=DYUwLgBA7glmAWAxATjEA7AJsAngUWWQHtkIBeCZEAZwFdhIyA%2BCAbwCgIJQwB%2BCAsWQAKAPoBKcpRr0wnAYRLCARABV4MahADGRepgjoikAEYgImELsuYAhMvHsAvu3Y9ocJAENgwE1%2B0AaykiAAcwGCJ0chYOLh5%2BADko8wowiKj5AGUiAFsQFWSIEFyvGGAIKIgAM3KQB2cgA">
+
+```res
+let withFriendlyError = result => {
+  let? Error(_) = result
+  Error("This could not be decoded!")
+}
+
+let withFallback = option => {
+  let? None = option
+  Some("No email on file")
+}
+```
+
+```js
+function withFriendlyError(result) {
+  if (result.TAG === "Ok") {
+    return result;
+  } else {
+    return { TAG: "Error", _0: "This could not be decoded!" };
+  }
+}
+
+function withFallback(option) {
+  if (option !== undefined) {
+    return option;
+  } else {
+    return "No email on file";
+  }
+}
+
+export { withFriendlyError, withFallback };
+```
+
+</CodeTab>
+
+A `let?` binding is local to a block, not a top-level declaration. A single chain can’t mix `result` and `option`.
+
+## Try it in your project
+
+On the ReScript 13 preview used here, add this to `rescript.json`:
+
+```json
+{
+  "experimental-features": {
+    "LetUnwrap": true
+  }
+}
+```
+
+Try it in a function that chains a few fallible steps. If it makes the flow easier to follow, or if you’d rather keep `switch` in your case, we’d love to hear about it in the [forum](https://forum.rescript-lang.org/).

@@ -17,7 +17,7 @@ type t = {
   @as("UrlBox")
   urlBox?: React.component<UrlBox.props<string, string, React.element>>,
   @as("CodeTab")
-  codeTab?: React.component<CodeTab.props<React.element, array<string>>>,
+  codeTab?: React.component<CodeTab.props<React.element, array<string>, string>>,
   /* Common markdown elements */
   p?: React.component<P.props<React.element>>,
   li?: React.component<Li.props<React.element>>,

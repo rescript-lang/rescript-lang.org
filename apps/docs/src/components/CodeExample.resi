@@ -16,5 +16,5 @@ module Toggle: {
   }
 
   @react.component
-  let make: (~tabs: array<tab>) => React.element
+  let make: (~tabs: array<tab>, ~playgroundUrl: string=?) => React.element
 }

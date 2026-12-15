@@ -270,7 +270,7 @@ module Code = {
 
 module CodeTab = {
   @react.component
-  let make = (~children: React.element, ~labels: array<string>=[]) => {
+  let make = (~children: React.element, ~labels: array<string>=[], ~playgroundUrl=?) => {
     let mdxElements = React.Children.toArray(children)
 
     let tabs = Array.reduceWithIndex(mdxElements, [], (acc, mdxElement, i) => {
@@ -303,7 +303,7 @@ module CodeTab = {
     })
 
     <div className="md-codetab mt-8 mb-8 xs:mx-0">
-      <CodeExample.Toggle tabs />
+      <CodeExample.Toggle tabs ?playgroundUrl />
     </div>
   }
 }
