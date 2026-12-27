@@ -10,7 +10,7 @@ Use `@inline` or `@inline(always)` to request function inlining. Use `@inline(ne
 
 ### Cross-Module Example
 
-Starting with the ReScript 13.0.0-alpha.8 previews, eligible exported top-level functions can be inlined across modules. These are two separate source files:
+In ReScript 13, eligible exported top-level functions can be inlined across modules. These are two separate source files:
 
 `Helpers.res`:
 
@@ -31,7 +31,7 @@ let displayCounts = (available, archived) => (
 )
 ```
 
-**Generated `Main.js` with `@inline` (alpha.8 preview):**
+**Generated `Main.js` with `@inline`:**
 
 ```js
 function displayCounts(available, archived) {
@@ -61,4 +61,4 @@ The first output contains the helper's body twice, while the second keeps two fu
 ### References
 
 - [Inlining](../docs/manual/inlining.mdx)
-- [Inlining Constants](../docs/manual/inlining-constants.mdx)
+- [Inlining Constants](../docs/manual/inlining.mdx#inlining-constants)

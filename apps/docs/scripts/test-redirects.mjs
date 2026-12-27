@@ -66,6 +66,13 @@ export function checkRedirects({
     "308",
   );
 
+  for (const source of [
+    "/docs/manual/inlining-constants",
+    "/docs/manual/inlining-constants/",
+  ]) {
+    assertRedirect(source, "/docs/manual/inlining", "308");
+  }
+
   const textFiles = [
     ["llms.txt", "/llms.txt"],
     ["llms-full.txt", "/llms/manual/llm-full.txt"],

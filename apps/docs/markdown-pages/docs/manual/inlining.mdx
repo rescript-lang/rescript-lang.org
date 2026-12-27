@@ -2,8 +2,8 @@
 title: "Inlining"
 description: "Control function and constant inlining in ReScript"
 canonical: "/docs/manual/inlining"
-section: "Advanced Features"
-order: 5
+section: "Language Features"
+order: 13
 ---
 
 # Inlining
@@ -12,11 +12,7 @@ Inlining replaces a function call with the function's body at the call site. ReS
 
 ## Cross-Module Inlining
 
-<Info>
-  Starting with the ReScript 13.0.0-alpha.8 compiler previews, function inlining
-  across modules is enabled by default for `@inline` functions, and warning 113
-  explains when an exported function cannot be inlined.
-</Info>
+In ReScript 13, eligible exported top-level functions annotated with `@inline` can be inlined across modules.
 
 To see the difference, create two separate source files in the same project.
 
@@ -60,7 +56,7 @@ let countOrZero = count => switch count {
 }
 ```
 
-**Generated `Main.js` with `@inline` (alpha.8 preview):**
+**Generated `Main.js` with `@inline`:**
 
 ```js
 function displayCounts(available, archived) {
@@ -82,7 +78,7 @@ Both calls have been replaced with the helper's body, and `Main.js` no longer ne
 
 You can annotate a function's `let` binding or the function expression itself. Keeping calls intact can be useful when the shape of the generated JavaScript matters to a downstream transform. The JavaScript engine or bundler may still perform its own optimizations.
 
-### Interfaces
+### Function Interfaces
 
 Cross-module inlining works without additional compiler flags or a `.resi` file. If you use an interface, expose the function normally in `Helpers.resi`. Unlike inline constants, functions don't require an `@inline` annotation in their interface:
 
@@ -90,9 +86,7 @@ Cross-module inlining works without additional compiler flags or a `.resi` file.
 let countOrZero: option<int> => int
 ```
 
-Many small standard library helpers are marked `@inline` starting with the alpha.8 previews, including option combinators such as `Option.isSome` and `Option.getOr`. You can use those APIs without adding any inlining annotations to your own code.
-
-You can also annotate top-level [module functions](./module-functions.mdx) (functors) with `@inline`.
+Many small standard library helpers are marked `@inline`, including option combinators such as `Option.isSome` and `Option.getOr`. You can use those APIs without adding any inlining annotations to your own code.
 
 ## When Cross-Module Inlining Is Not Possible
 
@@ -115,16 +109,61 @@ Other reasons include async functions, functions with a JavaScript directive, ca
 
 If the annotation only exists for inlining within the defining module, you can suppress this specific warning with `@warning("-113")` on the binding.
 
-<Warn>
-  In the current compiler preview, avoid annotating functions that contain raw
-  JavaScript referring to local variables, or that use `@val` externals to refer
-  to module-local JavaScript declarations. See [compiler issue
-  #9645](https://github.com/rescript-lang/rescript/issues/9645).
-</Warn>
-
 ## Inlining Constants
 
-The same decorator can substitute a literal constant at its use sites. This is especially useful for build-time configuration or dead-code elimination in a JavaScript bundler. See [Inlining Constants](./inlining-constants.mdx) for a worked example.
+The same decorator can substitute a literal constant at its use sites. This is especially useful for build-time configuration or dead-code elimination in a JavaScript bundler.
+
+For example, consider this development-only log:
+
+```res
+@val external envMode: string = "process.env.NODE_ENV"
+
+let mode = "development"
+
+if envMode === mode {
+  Console.log("Dev-only code here!")
+}
+```
+
+**Generated JavaScript without `@inline`:**
+
+```js
+let mode = "development";
+
+if (process.env.NODE_ENV === mode) {
+  console.log("Dev-only code here!");
+}
+
+export { mode };
+```
+
+Add `@inline` to the constant binding:
+
+```res
+@val external envMode: string = "process.env.NODE_ENV"
+
+@inline let mode = "development"
+
+if envMode === mode {
+  Console.log("Dev-only code here!")
+}
+```
+
+**Generated JavaScript with `@inline`:**
+
+```js
+if (process.env.NODE_ENV === "development") {
+  console.log("Dev-only code here!");
+}
+
+let mode = "development";
+
+export { mode };
+```
+
+When a bundler replaces `process.env.NODE_ENV` with `"production"`, the condition becomes `"production" === "development"`. The bundler can then remove the entire branch. The `mode` binding is still exported, but references use the literal. This is useful for JavaScript post-processing, not a way to make simple constant reads faster.
+
+### Constant Interfaces
 
 With interface files, include the literal in the interface declaration so ReScript callers can inline it across modules:
 
@@ -136,7 +175,7 @@ With interface files, include the literal in the interface declaration so ReScri
 @inline("production") let mode: string
 ```
 
-The values in the implementation and interface must agree. ReScript supports inlining string, integer, float and boolean literals. The alpha.8 previews also support bigint literals and explicit type annotations on inline constant bindings (for example, `@inline let count: int = 3`), and retain inline constants as JavaScript exports.
+The values in the implementation and interface must agree. ReScript supports inlining string, integer, float, boolean and bigint literals. Inline constant bindings can have explicit type annotations (for example, `@inline let count: int = 3`) and remain exported from their JavaScript modules if they are public.
 
 ## When to Use It
 
