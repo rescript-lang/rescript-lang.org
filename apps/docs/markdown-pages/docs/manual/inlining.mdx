@@ -161,6 +161,8 @@ let mode = "development";
 export { mode };
 ```
 
+<div id="tips--tricks" className="scroll-mt-44" />
+
 When a bundler replaces `process.env.NODE_ENV` with `"production"`, the condition becomes `"production" === "development"`. The bundler can then remove the entire branch. The `mode` binding is still exported, but references use the literal. This is useful for JavaScript post-processing, not a way to make simple constant reads faster.
 
 ### Constant Interfaces
