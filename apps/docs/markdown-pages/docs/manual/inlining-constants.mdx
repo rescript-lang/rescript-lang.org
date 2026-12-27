@@ -77,7 +77,7 @@ if (process.env.mode === "development") {
 
 Now your resulting JS code can pass through Webpack and Uglifyjs like the rest of your JavaScript code, and that whole `console.log` can be removed.
 
-The inlining currently only works for **string, float and boolean**.
+The output above was generated with alpha.7. Starting with the ReScript 13.0.0-alpha.8 previews, the `mode` binding is also exported from its JavaScript module, but references still use the literal. See [Inlining](./inlining.mdx#inlining-constants) for supported constant types and interfaces, as well as function inlining.
 
 ## Tips & Tricks
 

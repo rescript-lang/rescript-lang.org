@@ -1,0 +1,156 @@
+---
+title: "Inlining"
+description: "Control function and constant inlining in ReScript"
+canonical: "/docs/manual/inlining"
+section: "Advanced Features"
+order: 5
+---
+
+# Inlining
+
+Inlining replaces a function call with the function's body at the call site. ReScript already inlines functions automatically when the compiler considers it appropriate. You can also use `@inline` to request inlining explicitly, or `@inline(never)` to prevent it.
+
+## Controlling Function Inlining
+
+Annotate a function's `let` binding or the function expression itself:
+
+<CodeTab labels={["ReScript", "JS Output"]}>
+
+```res
+@inline
+let hasValue = value => switch value {
+| Some(_) => true
+| None => false
+}
+
+@inline(never)
+let hasValueWithoutInlining = value => switch value {
+| Some(_) => true
+| None => false
+}
+
+let statuses = value => (hasValue(value), hasValueWithoutInlining(value))
+```
+
+```js
+function hasValue(value) {
+  return value !== undefined;
+}
+
+function hasValueWithoutInlining(value) {
+  return value !== undefined;
+}
+
+function statuses(value) {
+  return [value !== undefined, hasValueWithoutInlining(value)];
+}
+
+export { hasValue, hasValueWithoutInlining, statuses };
+```
+
+</CodeTab>
+
+The first call inside `statuses` becomes a direct check for `undefined`. The second remains a function call. Both exported functions are still available to their callers.
+
+- `@inline` and `@inline(always)` request the same function inlining behavior, whenever possible.
+- `@inline(never)` disables the ReScript compiler's inlining of the function. This can be useful when the shape of the generated JavaScript matters to a downstream transform.
+
+The JavaScript engine or bundler may still perform its own optimizations.
+
+## Cross-Module Inlining
+
+<Info>
+  Starting with the ReScript 13.0.0-alpha.8 compiler previews, function inlining
+  across modules is enabled by default for `@inline` functions, and warning 113
+  explains when an exported function cannot be inlined.
+</Info>
+
+An exported, top-level function annotated with `@inline` can also be inlined by modules that call it. For example, define `Helpers.res`:
+
+```res file=Helpers.res
+@inline
+let countOrZero = count => switch count {
+| Some(count) => count
+| None => 0
+}
+```
+
+If you use an interface file, expose the function normally in `Helpers.resi`. Unlike inline constants, functions don't require an `@inline` annotation in their interface:
+
+```res file=Helpers.resi
+let countOrZero: option<int> => int
+```
+
+Now use it from `Consumer.res`:
+
+```res file=Consumer.res
+let displayCount = count => Helpers.countOrZero(count)
+```
+
+The alpha.8 preview generates the following JavaScript for the consumer, with the helper's body inlined and no runtime import of `Helpers` needed here:
+
+```js
+function displayCount(count) {
+  if (count !== undefined) {
+    return count;
+  } else {
+    return 0;
+  }
+}
+
+export { displayCount };
+```
+
+This works without additional compiler flags. A `.resi` file is not required for inlining; if one exists, the function must be exposed through it to be used in another module.
+
+Many small standard library helpers are marked `@inline` starting with the alpha.8 previews, including option combinators such as `Option.isSome` and `Option.getOr`. You can use those APIs without adding any inlining annotations to your own code.
+
+You can also annotate top-level [module functions](./module-functions.mdx) (functors) with `@inline`.
+
+### When Cross-Module Inlining Is Not Possible
+
+A function's body must be suitable for use outside its defining module. For instance, the following function depends on the module's own mutable settings:
+
+```res file=Limits.res
+type settings = {mutable defaultCount: int}
+let settings = {defaultCount: 0}
+
+@inline
+let countOrDefault = count => switch count {
+| Some(count) => count
+| None => settings.defaultCount
+}
+```
+
+The compiler reports warning 113 for this exported function, explaining that it uses `settings`, a value of its own module. A call in another module still uses the function as usual. Passing the default count as a parameter instead would make the helper independent of that binding.
+
+Other reasons include async functions, functions with a JavaScript directive, calls to externals with relative import paths, and functions that update a local ref or mutable record. The compiler may leave calls intact for other reasons too; an annotation does not guarantee that every use is inlined.
+
+If the annotation only exists for inlining within the defining module, you can suppress this specific warning with `@warning("-113")` on the binding.
+
+<Warn>
+  In the current compiler preview, avoid annotating functions that contain raw
+  JavaScript referring to local variables, or that use `@val` externals to refer
+  to module-local JavaScript declarations. See [compiler issue
+  #9645](https://github.com/rescript-lang/rescript/issues/9645).
+</Warn>
+
+## Inlining Constants
+
+The same decorator can substitute a literal constant at its use sites. This is especially useful for build-time configuration or dead-code elimination in a JavaScript bundler. See [Inlining Constants](./inlining-constants.mdx) for a worked example.
+
+With interface files, include the literal in the interface declaration so ReScript callers can inline it across modules:
+
+```res file=BuildMode.res
+@inline let mode = "production"
+```
+
+```res file=BuildMode.resi
+@inline("production") let mode: string
+```
+
+The values in the implementation and interface must agree. ReScript supports inlining string, integer, float and boolean literals. The alpha.8 previews also support bigint literals and explicit type annotations on inline constant bindings (for example, `@inline let count: int = 3`), and retain inline constants as JavaScript exports.
+
+## When to Use It
+
+Prefer ordinary functions in most application code. Inlining a small helper may expose more opportunities for the optimizer, but duplicating a large function body can increase output size and compilation work. It also does not necessarily improve runtime performance: JavaScript engines have their own inliners. Inspect the emitted JavaScript and measure where performance matters.
