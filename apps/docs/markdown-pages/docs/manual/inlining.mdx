@@ -10,53 +10,6 @@ order: 5
 
 Inlining replaces a function call with the function's body at the call site. ReScript already inlines functions automatically when the compiler considers it appropriate. You can also use `@inline` to request inlining explicitly, or `@inline(never)` to prevent it.
 
-## Controlling Function Inlining
-
-Annotate a function's `let` binding or the function expression itself:
-
-<CodeTab labels={["ReScript", "JS Output"]}>
-
-```res
-@inline
-let hasValue = value => switch value {
-| Some(_) => true
-| None => false
-}
-
-@inline(never)
-let hasValueWithoutInlining = value => switch value {
-| Some(_) => true
-| None => false
-}
-
-let statuses = value => (hasValue(value), hasValueWithoutInlining(value))
-```
-
-```js
-function hasValue(value) {
-  return value !== undefined;
-}
-
-function hasValueWithoutInlining(value) {
-  return value !== undefined;
-}
-
-function statuses(value) {
-  return [value !== undefined, hasValueWithoutInlining(value)];
-}
-
-export { hasValue, hasValueWithoutInlining, statuses };
-```
-
-</CodeTab>
-
-The first call inside `statuses` becomes a direct check for `undefined`. The second remains a function call. Both exported functions are still available to their callers.
-
-- `@inline` and `@inline(always)` request the same function inlining behavior, whenever possible.
-- `@inline(never)` disables the ReScript compiler's inlining of the function. This can be useful when the shape of the generated JavaScript matters to a downstream transform.
-
-The JavaScript engine or bundler may still perform its own optimizations.
-
 ## Cross-Module Inlining
 
 <Info>
@@ -65,7 +18,39 @@ The JavaScript engine or bundler may still perform its own optimizations.
   explains when an exported function cannot be inlined.
 </Info>
 
-An exported, top-level function annotated with `@inline` can also be inlined by modules that call it. For example, define `Helpers.res`:
+To see the difference, create two separate source files in the same project.
+
+`Helpers.res`:
+
+```res
+let countOrZero = count => switch count {
+| Some(count) => count
+| None => 0
+}
+```
+
+`Main.res`:
+
+```res file=Main.res
+let displayCounts = (available, archived) => (
+  Helpers.countOrZero(available),
+  Helpers.countOrZero(archived),
+)
+```
+
+**Generated `Main.js` without `@inline`:**
+
+```js
+import * as Helpers from "./Helpers.js";
+
+function displayCounts(available, archived) {
+  return [Helpers.countOrZero(available), Helpers.countOrZero(archived)];
+}
+
+export { displayCounts };
+```
+
+Now add `@inline` to the helper in `Helpers.res`. Leave `Main.res` exactly as it is:
 
 ```res file=Helpers.res
 @inline
@@ -75,39 +60,41 @@ let countOrZero = count => switch count {
 }
 ```
 
-If you use an interface file, expose the function normally in `Helpers.resi`. Unlike inline constants, functions don't require an `@inline` annotation in their interface:
+**Generated `Main.js` with `@inline` (alpha.8 preview):**
+
+```js
+function displayCounts(available, archived) {
+  return [
+    available !== undefined ? available : 0,
+    archived !== undefined ? archived : 0,
+  ];
+}
+
+export { displayCounts };
+```
+
+Both calls have been replaced with the helper's body, and `Main.js` no longer needs to import `Helpers`. The definition of `countOrZero` itself still exists and is exported from `Helpers.js`; it's the code in the calling module that changes.
+
+## Controlling Function Inlining
+
+- `@inline` and `@inline(always)` request the same function inlining behavior, whenever possible.
+- `@inline(never)` disables the ReScript compiler's inlining of the function. Replace the annotation on `countOrZero` with `@inline(never)` and the original `Main.js` output, including both calls, is preserved.
+
+You can annotate a function's `let` binding or the function expression itself. Keeping calls intact can be useful when the shape of the generated JavaScript matters to a downstream transform. The JavaScript engine or bundler may still perform its own optimizations.
+
+### Interfaces
+
+Cross-module inlining works without additional compiler flags or a `.resi` file. If you use an interface, expose the function normally in `Helpers.resi`. Unlike inline constants, functions don't require an `@inline` annotation in their interface:
 
 ```res file=Helpers.resi
 let countOrZero: option<int> => int
 ```
 
-Now use it from `Consumer.res`:
-
-```res file=Consumer.res
-let displayCount = count => Helpers.countOrZero(count)
-```
-
-The alpha.8 preview generates the following JavaScript for the consumer, with the helper's body inlined and no runtime import of `Helpers` needed here:
-
-```js
-function displayCount(count) {
-  if (count !== undefined) {
-    return count;
-  } else {
-    return 0;
-  }
-}
-
-export { displayCount };
-```
-
-This works without additional compiler flags. A `.resi` file is not required for inlining; if one exists, the function must be exposed through it to be used in another module.
-
 Many small standard library helpers are marked `@inline` starting with the alpha.8 previews, including option combinators such as `Option.isSome` and `Option.getOr`. You can use those APIs without adding any inlining annotations to your own code.
 
 You can also annotate top-level [module functions](./module-functions.mdx) (functors) with `@inline`.
 
-### When Cross-Module Inlining Is Not Possible
+## When Cross-Module Inlining Is Not Possible
 
 A function's body must be suitable for use outside its defining module. For instance, the following function depends on the module's own mutable settings:
 

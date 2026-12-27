@@ -8,38 +8,55 @@ category: "decorators"
 
 Use `@inline` or `@inline(always)` to request function inlining. Use `@inline(never)` to keep the ReScript compiler from inlining a function. `@inline` can also substitute a literal constant at its use sites.
 
-### Example
+### Cross-Module Example
 
-<CodeTab labels={["ReScript", "JS Output"]}>
+Starting with the ReScript 13.0.0-alpha.8 previews, eligible exported top-level functions can be inlined across modules. These are two separate source files:
 
-```res
-@inline(always)
-let identity = value => value
+`Helpers.res`:
 
-let keepCall = @inline(never) value => value
-
-let result = (identity("inline"), keepCall("call"))
+```res file=Helpers.res
+@inline
+let countOrZero = count => switch count {
+| Some(count) => count
+| None => 0
+}
 ```
+
+`Main.res`:
+
+```res file=Main.res
+let displayCounts = (available, archived) => (
+  Helpers.countOrZero(available),
+  Helpers.countOrZero(archived),
+)
+```
+
+**Generated `Main.js` with `@inline` (alpha.8 preview):**
 
 ```js
-function identity(value) {
-  return value;
+function displayCounts(available, archived) {
+  return [
+    available !== undefined ? available : 0,
+    archived !== undefined ? archived : 0,
+  ];
 }
 
-function keepCall(value) {
-  return value;
-}
-
-let result_1 = keepCall("call");
-
-let result = ["inline", result_1];
-
-export { identity, keepCall, result };
+export { displayCounts };
 ```
 
-</CodeTab>
+Compare this with the generated `Main.js` when you replace the annotation on `countOrZero` with `@inline(never)` or leave the annotation out:
 
-The first call is inlined; the second remains a call in the generated JavaScript. From the ReScript 13.0.0-alpha.8 previews onward, exported top-level functions annotated with `@inline` can also be inlined across modules.
+```js
+import * as Helpers from "./Helpers.js";
+
+function displayCounts(available, archived) {
+  return [Helpers.countOrZero(available), Helpers.countOrZero(archived)];
+}
+
+export { displayCounts };
+```
+
+The first output contains the helper's body twice, while the second keeps two function calls.
 
 ### References
 
