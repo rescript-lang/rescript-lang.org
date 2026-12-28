@@ -4463,6 +4463,41 @@
       }
     ]
   },
+  "belt/id/hashable": {
+    "id": "Belt.Id.Hashable",
+    "name": "Hashable",
+    "docstrings": [],
+    "items": [
+      {
+        "id": "Belt.Id.Hashable.identity",
+        "kind": "type",
+        "name": "identity",
+        "docstrings": [],
+        "signature": "type identity"
+      },
+      {
+        "id": "Belt.Id.Hashable.t",
+        "kind": "type",
+        "name": "t",
+        "docstrings": [],
+        "signature": "type t"
+      },
+      {
+        "id": "Belt.Id.Hashable.hash",
+        "kind": "value",
+        "name": "hash",
+        "docstrings": [],
+        "signature": "let hash: hash<t, identity>"
+      },
+      {
+        "id": "Belt.Id.Hashable.eq",
+        "kind": "value",
+        "name": "eq",
+        "docstrings": [],
+        "signature": "let eq: eq<t, identity>"
+      }
+    ]
+  },
   "belt/id/makecomparable": {
     "id": "Belt.Id.MakeComparable",
     "name": "MakeComparable",
@@ -4512,6 +4547,34 @@
       },
       {
         "id": "Belt.Id.MakeComparableU.cmp",
+        "kind": "value",
+        "name": "cmp",
+        "docstrings": [],
+        "signature": "let cmp: cmp<t, identity>"
+      }
+    ]
+  },
+  "belt/id/comparable": {
+    "id": "Belt.Id.Comparable",
+    "name": "Comparable",
+    "docstrings": [],
+    "items": [
+      {
+        "id": "Belt.Id.Comparable.identity",
+        "kind": "type",
+        "name": "identity",
+        "docstrings": [],
+        "signature": "type identity"
+      },
+      {
+        "id": "Belt.Id.Comparable.t",
+        "kind": "type",
+        "name": "t",
+        "docstrings": [],
+        "signature": "type t"
+      },
+      {
+        "id": "Belt.Id.Comparable.cmp",
         "kind": "value",
         "name": "cmp",
         "docstrings": [],
