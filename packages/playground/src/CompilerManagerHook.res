@@ -72,6 +72,14 @@ let getLibrariesForVersion = (~version: Semver.t): array<string> => {
     []
   }
 
+  // Starting with 13.0.0-alpha.8, the React DOM bindings are shipped separately.
+  switch version {
+  | {major: 13, minor: 0, patch: 0, preRelease: Some(Alpha(n))} if n < 8 => ()
+  | {major: 13, minor: 0, patch: 0, preRelease: Some(Dev(_))} => ()
+  | {major} if major >= 13 => libraries->Array.push("@rescript/react-dom")
+  | _ => ()
+  }
+
   // Since version 11, we ship the compiler-builtins as a separate file
   if version.major >= 11 {
     libraries->Array.push("compiler-builtins")
