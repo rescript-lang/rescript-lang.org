@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import { reactRouter } from "@react-router/dev/vite";
 import { responsiveImage } from "@responsive-image/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
@@ -8,6 +9,15 @@ import env from "vite-plugin-env-compatible";
 import pageReload from "vite-plugin-page-reload";
 import { homepageReactCompiler } from "./vite-react-compiler.mjs";
 
+// Synced before deployment; bake the exact same-origin catalog into the server build.
+const manifest = new URL(
+  "./public/playground-bundles/versions.json",
+  import.meta.url,
+);
+const deployedPlaygroundVersions = existsSync(manifest)
+  ? readFileSync(manifest, "utf8")
+  : "[]";
+
 const excludedFiles = ["lib/**", "**/*.res", "**/*.resi"];
 
 export default defineConfig({
@@ -16,6 +26,7 @@ export default defineConfig({
   // Node's `global` identifier. Rewrite it to the standards-based browser global.
   define: {
     global: "globalThis",
+    __PLAYGROUND_VERSIONS__: deployedPlaygroundVersions,
   },
   plugins: [
     responsiveImage(),
