@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { zstdCompressSync } from "node:zlib";
 import { syncPlaygroundBundles } from "../sync-playground-bundles.mjs";
 
 const oldVersion = "v12.3.1";
@@ -18,9 +19,9 @@ function fixture(t) {
   fs.writeFileSync(path.join(source, "compiler.js"), "compiler");
   fs.mkdirSync(path.join(source, "compiler-builtins"));
   fs.writeFileSync(path.join(source, "compiler-builtins/cmij.js"), "stdlib");
-  const archive = path.join(root, "fixture.tar.zst");
-  execFileSync("tar", ["--zstd", "-cf", archive, "-C", source, "."]);
-  return { directory, bytes: fs.readFileSync(archive) };
+  const archive = path.join(root, "fixture.tar");
+  execFileSync("tar", ["-cf", archive, "-C", source, "."]);
+  return { directory, bytes: zstdCompressSync(fs.readFileSync(archive)) };
 }
 
 test("only fully synced archives enter the deployment catalog", async (t) => {

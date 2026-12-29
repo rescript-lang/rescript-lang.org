@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as childProcess from "node:child_process";
 import { Readable } from "node:stream";
 import * as stream from "node:stream/promises";
-import { pathToFileURL } from "node:url";
+import { createZstdDecompress } from "node:zlib";
 
 const bucketUrl = new URL("https://cdn.rescript-lang.org");
 const bundlesDir = path.join(
@@ -64,20 +64,15 @@ export async function syncPlaygroundBundles({
         );
         continue;
       }
-      const archive = path.join(temporary, "bundle.tar.zst");
+      const archive = path.join(temporary, "bundle.tar");
       const extracted = path.join(temporary, "bundle");
       fs.mkdirSync(extracted);
       await stream.pipeline(
         Readable.fromWeb(res.body),
+        createZstdDecompress(),
         fs.createWriteStream(archive),
       );
-      childProcess.execFileSync("tar", [
-        "--zstd",
-        "-xf",
-        archive,
-        "-C",
-        extracted,
-      ]);
+      childProcess.execFileSync("tar", ["-xf", archive, "-C", extracted]);
       if (!fs.existsSync(path.join(extracted, "compiler.js"))) {
         throw new Error("Archive has no compiler.js");
       }
@@ -102,6 +97,6 @@ export async function syncPlaygroundBundles({
   return synced;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   await syncPlaygroundBundles();
 }
