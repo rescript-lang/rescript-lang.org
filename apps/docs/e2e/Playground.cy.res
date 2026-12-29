@@ -147,6 +147,24 @@ describe("Playground", () => {
     )
   })
 
+  Array.forEach(["v12.0.0-alpha.5", "v11.0.0"], version => {
+    it(
+      `preserves explicit historical share links to ${version}`,
+      () => {
+        let code = LzString.lzString.compressToEncodedURIComponent("let historical = 42")
+        visit(`/try?version=${version}&code=${code}`)
+        waitForPlayground()
+        contains("JavaScript")->click->ignore
+        get("pre.whitespace-pre-wrap")
+        ->shouldContainText("historical")
+        ->shouldContainText("42")
+        ->ignore
+        contains("Settings")->click->ignore
+        get("select[name=compilerVersions]")->shouldValue(version)->ignore
+      },
+    )
+  })
+
   it("reports an unavailable explicit version without requesting its assets", () => {
     visit("/try?version=v99.0.0")
     containsIn("[role=alert]", "Compiler v99.0.0 is not available in this deployment.")

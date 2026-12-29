@@ -1028,18 +1028,27 @@ module Settings = {
           }}
         >
           {
-            let (experimentalVersions, stableVersions) = readyState.versions->Array.reduce(
-              ([], []),
-              (acc, item) => {
-                let (lhs, rhs) = acc
-                if item.preRelease->Option.isSome {
-                  Array.push(lhs, item)
-                } else {
-                  Array.push(rhs, item)
-                }->ignore
-                acc
-              },
-            )
+            let offeredVersions = if (
+              readyState.versions->Array.some(v =>
+                Semver.toString(v) === Semver.toString(readyState.selected.id)
+              )
+            ) {
+              readyState.versions
+            } else {
+              [readyState.selected.id, ...readyState.versions]
+            }
+            let (experimentalVersions, stableVersions) = offeredVersions->Array.reduce(([], []), (
+              acc,
+              item,
+            ) => {
+              let (lhs, rhs) = acc
+              if item.preRelease->Option.isSome {
+                Array.push(lhs, item)
+              } else {
+                Array.push(rhs, item)
+              }->ignore
+              acc
+            })
 
             <>
               {switch experimentalVersions {
@@ -1605,9 +1614,15 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
   let (searchParams, _) = ReactRouter.useSearchParams()
   let containerRef = React.useRef(Nullable.null)
   let editorRef: React.ref<option<CodeMirror.editorInstance>> = React.useRef(None)
+  let parseRequestedVersion = value => {
+    let normalized = value->String.startsWith("v") ? value : "v" ++ value
+    normalized->Semver.parse->Option.filter(parsed => Semver.toString(parsed) === normalized)
+  }
+
+  // Historical share links may use synced versions not offered by the dropdown.
+  let availableVersions = versions->Array.filterMap(parseRequestedVersion)
   let versions =
-    versions
-    ->Array.filterMap(v => v->Semver.parse)
+    availableVersions
     ->Array.filter(v =>
       switch v.major {
       | 8 | 9 => false
@@ -1633,11 +1648,6 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
 
       cmp(b) > cmp(a) ? 1.0 : -1.0
     })
-
-  let parseRequestedVersion = value => {
-    let normalized = value->String.startsWith("v") ? value : "v" ++ value
-    normalized->Semver.parse->Option.filter(parsed => Semver.toString(parsed) === normalized)
-  }
 
   let initialVersion = switch searchParams
   ->WebAPI.URLSearchParams.get(CompilerManagerHook.Version :> string)
@@ -1702,6 +1712,7 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
     ~initialExperimentalFeatures,
     ~initialLang,
     ~onAction,
+    ~availableVersions,
     ~versions,
   )
 
