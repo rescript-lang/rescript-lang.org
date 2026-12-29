@@ -70,5 +70,6 @@ let useCompilerManager: (
   ~initialLang: Lang.t=?,
   ~onAction: action => unit=?,
   ~syncUrl: bool=?,
+  ~availableVersions: array<Semver.t>=?,
   ~versions: array<Semver.t>,
 ) => (state, action => unit)

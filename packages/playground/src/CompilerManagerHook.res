@@ -147,7 +147,12 @@ let attachCompilerAndLibraries = async (~baseUrl, ~version, ~libraries: array<st
 
     switch errors {
     | [] => Ok()
-    | errs => Error(errs)
+    | errs =>
+      LoadScript.removeScript(~src=compilerUrl)
+      libraries->Array.forEach(lib =>
+        LoadScript.removeScript(~src=CdnMeta.getLibraryCmijUrl(baseUrl, version, lib))
+      )
+      Error(errs)
     }
   }
 }
@@ -265,9 +270,23 @@ let useCompilerManager = (
   ~initialLang: Lang.t=Res,
   ~onAction: option<action => unit>=?,
   ~syncUrl=true,
+  ~availableVersions: option<array<Semver.t>>=?,
   ~versions: array<Semver.t>,
 ) => {
+  let availableVersions = availableVersions->Option.getOr(versions)
   let (state, setState) = React.useState(_ => Init)
+  // React effects may run again before an asynchronous script load settles.
+  // Loading the same JSOO bundle twice corrupts its global virtual filesystem.
+  let requestedVersion = React.useRef(None)
+  let startLoading = version => {
+    let id = Semver.toString(version)
+    if requestedVersion.current === Some(id) {
+      false
+    } else {
+      requestedVersion.current = Some(id)
+      true
+    }
+  }
   let {pathname} = ReactRouter.useLocation()
 
   // Dispatch method for the public interface
@@ -277,7 +296,7 @@ let useCompilerManager = (
       switch action {
       | SwitchToCompiler(id) =>
         switch state {
-        | Ready(ready) if ready.selected.id !== id =>
+        | Ready(ready) if Semver.toString(ready.selected.id) !== Semver.toString(id) =>
           // TODO: Check if libraries have changed as well
           SwitchingCompiler(ready, id)
         | _ => state
@@ -437,10 +456,20 @@ let useCompilerManager = (
     let updateState = async () => {
       switch state {
       | Init =>
-        switch versions {
+        switch availableVersions {
         | [] => dispatchError(SetupError("No compiler versions found"))
-        | versions =>
+        | _ =>
           switch initialVersion {
+          | Some(version)
+            if !(
+              availableVersions->Array.some(v => Semver.toString(v) === Semver.toString(version))
+            ) =>
+            dispatchError(
+              CompilerLoadingError(
+                `Compiler ${Semver.toString(version)} is not available in this deployment.`,
+              ),
+            )
+          | Some(version) if !startLoading(version) => ()
           | Some(version) =>
             // Latest version is already running on @rescript/react
             let libraries = getLibrariesForVersion(~version)
@@ -504,9 +533,11 @@ let useCompilerManager = (
 
               dispatchError(CompilerLoadingError(msg))
             }
-          | None => dispatchError(CompilerLoadingError("Cant not found the initial version"))
+          | None =>
+            dispatchError(CompilerLoadingError("The requested compiler version is not available."))
           }
         }
+      | SwitchingCompiler(_, version) if !startLoading(version) => ()
       | SwitchingCompiler(ready, version) =>
         let libraries = getLibrariesForVersion(~version)
 
@@ -664,6 +695,7 @@ let useCompilerManager = (
     initialExperimentalFeatures,
     initialLang,
     versions,
+    availableVersions,
     pathname,
     syncUrl,
   ))
