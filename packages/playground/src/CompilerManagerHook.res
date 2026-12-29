@@ -270,8 +270,10 @@ let useCompilerManager = (
   ~initialLang: Lang.t=Res,
   ~onAction: option<action => unit>=?,
   ~syncUrl=true,
+  ~availableVersions: option<array<Semver.t>>=?,
   ~versions: array<Semver.t>,
 ) => {
+  let availableVersions = availableVersions->Option.getOr(versions)
   let (state, setState) = React.useState(_ => Init)
   // React effects may run again before an asynchronous script load settles.
   // Loading the same JSOO bundle twice corrupts its global virtual filesystem.
@@ -454,12 +456,14 @@ let useCompilerManager = (
     let updateState = async () => {
       switch state {
       | Init =>
-        switch versions {
+        switch availableVersions {
         | [] => dispatchError(SetupError("No compiler versions found"))
-        | versions =>
+        | _ =>
           switch initialVersion {
           | Some(version)
-            if !(versions->Array.some(v => Semver.toString(v) === Semver.toString(version))) =>
+            if !(
+              availableVersions->Array.some(v => Semver.toString(v) === Semver.toString(version))
+            ) =>
             dispatchError(
               CompilerLoadingError(
                 `Compiler ${Semver.toString(version)} is not available in this deployment.`,
@@ -686,6 +690,7 @@ let useCompilerManager = (
     initialExperimentalFeatures,
     initialLang,
     versions,
+    availableVersions,
     pathname,
     syncUrl,
   ))
