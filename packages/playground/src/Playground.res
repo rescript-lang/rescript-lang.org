@@ -944,6 +944,7 @@ module Settings = {
   @react.component
   let make = (
     ~readyState: CompilerManagerHook.ready,
+    ~canSwitchCompiler: bool,
     ~dispatch: CompilerManagerHook.action => unit,
     ~setConfig: Api.Config.t => unit,
     ~editorCode: React.ref<string>,
@@ -1013,6 +1014,7 @@ module Settings = {
         <div className=titleClass>{React.string("ReScript Version")}</div>
         <DropdownSelect
           name="compilerVersions"
+          disabled={!canSwitchCompiler}
           value={Semver.toString(readyState.selected.id)}
           onChange={evt => {
             ReactEvent.Form.preventDefault(evt)
@@ -1303,7 +1305,7 @@ module ControlPanel = {
         </Button>
         <PlaygroundShareButton key=actionIndicatorKey />
       </div>
-    | _ => React.null
+    | SetupFailed(message) => <p role="alert" className="text-fire">{React.string(message)}</p>
     }
 
     <div className="playground-control-panel flex justify-start items-center py-3 px-11">
@@ -1412,6 +1414,10 @@ module OutputPanel = {
 
       <Settings
         readyState=ready
+        canSwitchCompiler={switch compilerState {
+        | Ready(_) => true
+        | _ => false
+        }}
         dispatch=compilerDispatch
         editorCode
         setConfig
@@ -1628,17 +1634,22 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
       cmp(b) > cmp(a) ? 1.0 : -1.0
     })
 
-  let initialVersion = switch versions {
-  | [v] => Some(v) // only single version available. maybe local dev.
-  | versions =>
-    let lastStableVersion = versions->Array.find(version => version.preRelease->Option.isNone)
-    switch searchParams
-    ->WebAPI.URLSearchParams.get(CompilerManagerHook.Version :> string)
-    ->Null.toOption {
-    | Some(version) => version->Semver.parse
-    | _ =>
+  let parseRequestedVersion = value => {
+    let normalized = value->String.startsWith("v") ? value : "v" ++ value
+    normalized->Semver.parse->Option.filter(parsed => Semver.toString(parsed) === normalized)
+  }
+
+  let initialVersion = switch searchParams
+  ->WebAPI.URLSearchParams.get(CompilerManagerHook.Version :> string)
+  ->Null.toOption {
+  | Some(version) => version->parseRequestedVersion
+  | _ =>
+    switch versions {
+    | [version] => Some(version)
+    | versions =>
+      let lastStableVersion = versions->Array.find(version => version.preRelease->Option.isNone)
       switch getLocalStorageItem(playgroundVersionStorageKey) {
-      | Some(v) => v->Semver.parse
+      | Some(version) => version->parseRequestedVersion
       | None => lastStableVersion
       }
     }

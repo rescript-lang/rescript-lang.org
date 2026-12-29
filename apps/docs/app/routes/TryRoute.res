@@ -10,38 +10,29 @@ type props = {
   versions: array<string>,
 }
 
+@val external deployedVersions: array<string> = "__PLAYGROUND_VERSIONS__"
+
 let loader = async () => {
-  let (bundleBaseUrl, versionsBaseUrl) = switch (
-    Node.Process.Env.playgroundBundleEndpoint,
-    Node.Process.Env.nodeEnv,
-  ) {
-  | (Some(baseUrl), _) => (baseUrl, baseUrl)
-  | (None, "development") =>
-    // Use remote bundles in dev
-    let baseUrl = "https://cdn.rescript-lang.org"
-    (baseUrl, baseUrl)
-  | (None, _) => (
-      // Use same-origin requests for the bundle
-      "/playground-bundles",
-      // There is no version endpoint in the build phase
-      "https://cdn.rescript-lang.org",
-    )
-  }
-
   try {
-    let versions = {
-      let response = await WebAPI.Fetch.fetch(versionsBaseUrl + "/playground-bundles/versions.json")
+    switch (Node.Process.Env.playgroundBundleEndpoint, Node.Process.Env.nodeEnv) {
+    | (Some(_), _) | (None, "development") =>
+      let baseUrl =
+        Node.Process.Env.playgroundBundleEndpoint->Option.getOr("https://cdn.rescript-lang.org")
+      let response = await WebAPI.Fetch.fetch(baseUrl ++ "/playground-bundles/versions.json")
+      if !response.ok {
+        panic("Could not load compiler versions")
+      }
       let json = await WebAPI.Response.json(response)
-      json
-      ->JSON.Decode.array
-      ->Option.getOrThrow
-      ->Array.map(json => json->JSON.Decode.string->Option.getOrThrow)
+      let versions =
+        json
+        ->JSON.Decode.array
+        ->Option.getOrThrow
+        ->Array.map(json => json->JSON.Decode.string->Option.getOrThrow)
+      Some({bundleBaseUrl: baseUrl, versions})
+    | (None, _) =>
+      // Only offer the versions that were synced into this exact deployment.
+      Some({bundleBaseUrl: "/playground-bundles", versions: deployedVersions})
     }
-
-    Some({
-      bundleBaseUrl,
-      versions,
-    })
   } catch {
   | JsExn(e) =>
     Console.error2("error while fetching compiler versions", e)
