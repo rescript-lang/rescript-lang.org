@@ -943,6 +943,7 @@ module Settings = {
   @react.component
   let make = (
     ~readyState: CompilerManagerHook.ready,
+    ~canSwitchCompiler: bool,
     ~dispatch: CompilerManagerHook.action => unit,
     ~setConfig: Api.Config.t => unit,
     ~editorCode: React.ref<string>,
@@ -1012,6 +1013,7 @@ module Settings = {
         <div className=titleClass> {React.string("ReScript Version")} </div>
         <DropdownSelect
           name="compilerVersions"
+          disabled={!canSwitchCompiler}
           value={Semver.toString(readyState.selected.id)}
           onChange={evt => {
             ReactEvent.Form.preventDefault(evt)
@@ -1025,18 +1027,27 @@ module Settings = {
           }}
         >
           {
-            let (experimentalVersions, stableVersions) = readyState.versions->Array.reduce(
-              ([], []),
-              (acc, item) => {
-                let (lhs, rhs) = acc
-                if item.preRelease->Option.isSome {
-                  Array.push(lhs, item)
-                } else {
-                  Array.push(rhs, item)
-                }->ignore
-                acc
-              },
-            )
+            let offeredVersions = if (
+              readyState.versions->Array.some(v =>
+                Semver.toString(v) === Semver.toString(readyState.selected.id)
+              )
+            ) {
+              readyState.versions
+            } else {
+              [readyState.selected.id, ...readyState.versions]
+            }
+            let (experimentalVersions, stableVersions) = offeredVersions->Array.reduce(([], []), (
+              acc,
+              item,
+            ) => {
+              let (lhs, rhs) = acc
+              if item.preRelease->Option.isSome {
+                Array.push(lhs, item)
+              } else {
+                Array.push(rhs, item)
+              }->ignore
+              acc
+            })
 
             <>
               {switch experimentalVersions {
@@ -1302,7 +1313,7 @@ module ControlPanel = {
         </Button>
         <PlaygroundShareButton key=actionIndicatorKey />
       </div>
-    | _ => React.null
+    | SetupFailed(message) => <p role="alert" className="text-fire"> {React.string(message)} </p>
     }
 
     <div className="playground-control-panel flex justify-start items-center py-3 px-11">
@@ -1411,6 +1422,10 @@ module OutputPanel = {
 
       <Settings
         readyState=ready
+        canSwitchCompiler={switch compilerState {
+        | Ready(_) => true
+        | _ => false
+        }}
         dispatch=compilerDispatch
         editorCode
         setConfig
@@ -1598,9 +1613,15 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
   let (searchParams, _) = ReactRouter.useSearchParams()
   let containerRef = React.useRef(Nullable.null)
   let editorRef: React.ref<option<CodeMirror.editorInstance>> = React.useRef(None)
+  let parseRequestedVersion = value => {
+    let normalized = value->String.startsWith("v") ? value : "v" ++ value
+    normalized->Semver.parse->Option.filter(parsed => Semver.toString(parsed) === normalized)
+  }
+
+  // Historical share links may use synced versions not offered by the dropdown.
+  let availableVersions = versions->Array.filterMap(parseRequestedVersion)
   let versions =
-    versions
-    ->Array.filterMap(v => v->Semver.parse)
+    availableVersions
     ->Array.filter(v =>
       switch v.major {
       | 8 | 9 => false
@@ -1627,19 +1648,18 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
       cmp(b) > cmp(a) ? 1.0 : -1.0
     })
 
-  let initialVersion = switch versions {
-  | [v] => Some(v) // only single version available. maybe local dev.
-  | versions => {
+  let initialVersion = switch Nullable.make(
+    searchParams->WebAPI.URLSearchParams.get((CompilerManagerHook.Version :> string)),
+  ) {
+  | Nullable.Value(version) => version->parseRequestedVersion
+  | _ =>
+    switch versions {
+    | [version] => Some(version)
+    | versions =>
       let lastStableVersion = versions->Array.find(version => version.preRelease->Option.isNone)
-      switch Nullable.make(
-        searchParams->WebAPI.URLSearchParams.get((CompilerManagerHook.Version :> string)),
-      ) {
-      | Nullable.Value(version) => version->Semver.parse
-      | _ =>
-        switch getLocalStorageItem(playgroundVersionStorageKey) {
-        | Some(v) => v->Semver.parse
-        | None => lastStableVersion
-        }
+      switch getLocalStorageItem(playgroundVersionStorageKey) {
+      | Some(version) => version->parseRequestedVersion
+      | None => lastStableVersion
       }
     }
   }
@@ -1695,6 +1715,7 @@ let make = (~bundleBaseUrl: string, ~versions: array<string>) => {
     ~initialExperimentalFeatures,
     ~initialLang,
     ~onAction,
+    ~availableVersions,
     ~versions,
   )
 

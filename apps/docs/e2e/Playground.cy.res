@@ -99,6 +99,80 @@ describe("Playground", () => {
     )
   })
 
+  it("recovers stale cached compiler and library responses without duplicate scripts", () => {
+    interceptPattern(
+      /\/playground-bundles\/v13\.0\.0-alpha\.8\/(compiler\.js|compiler-builtins\/cmij\.js|@rescript\/react\/cmij\.js)$/,
+      request => {
+        request->reply({statusCode: 404, headers: Dict.make(), body: "stale negative cache"})
+      },
+    )->ignore
+    let source = `module App = {
+      @react.component
+      let make = () => <div>{React.string("Recovered playground")}</div>
+    }`
+    let code = LzString.lzString.compressToEncodedURIComponent(source)
+    visit(`/try?version=v13.0.0-alpha.8&code=${code}`)
+    waitForPlayground()
+    let check = version => {
+      contains("JavaScript")->click->ignore
+      get("pre.whitespace-pre-wrap")->shouldContainText("Recovered playground")->ignore
+      getByTestId("control-panel")->find("button")->containsChild("Run")->click->ignore
+      get("#iframe-eval")
+      ->propertyString("0.contentDocument.body.textContent")
+      ->shouldInclude("Recovered playground")
+      ->ignore
+      let scripts = version === "v13.0.0-alpha.8" ? 4 : 3
+      get("script[data-playground-src]")->shouldInt("have.length", scripts)->ignore
+      if version === "v13.0.0-alpha.8" {
+        get("script[data-playground-src][src*='playground-retry=']")
+        ->shouldInt("have.length", 3)
+        ->ignore
+      } else {
+        get("script[data-playground-src][src*='playground-retry=']")->should("not.exist")->ignore
+        get("script[data-playground-src*='@rescript/react-dom']")->should("not.exist")->ignore
+      }
+    }
+    check("v13.0.0-alpha.8")
+    ["v13.0.0-alpha.7", "v12.3.1", "v13.0.0-alpha.8"]->Array.forEach(
+      version => {
+        contains("Settings")->click->ignore
+        get("select[name=compilerVersions]")
+        ->should("not.be.disabled")
+        ->select(version)
+        ->shouldValue(version)
+        ->ignore
+        waitForPlayground()
+        check(version)
+      },
+    )
+  })
+
+  Array.forEach(["v12.0.0-alpha.5", "v11.0.0"], version => {
+    it(
+      `preserves explicit historical share links to ${version}`,
+      () => {
+        let code = LzString.lzString.compressToEncodedURIComponent("let historical = 42")
+        visit(`/try?version=${version}&code=${code}`)
+        waitForPlayground()
+        contains("JavaScript")->click->ignore
+        get("pre.whitespace-pre-wrap")
+        ->shouldContainText("historical")
+        ->shouldContainText("42")
+        ->ignore
+        contains("Settings")->click->ignore
+        get("select[name=compilerVersions]")->shouldValue(version)->ignore
+      },
+    )
+  })
+
+  it("reports an unavailable explicit version without requesting its assets", () => {
+    visit("/try?version=v99.0.0")
+    containsIn("[role=alert]", "Compiler v99.0.0 is not available in this deployment.")
+    ->should("be.visible")
+    ->ignore
+    get("script[data-playground-src]")->should("not.exist")->ignore
+  })
+
   it("should run exception code with v13.0.0-alpha.6", () => {
     let code = `exception HttpError({status: int})
 
