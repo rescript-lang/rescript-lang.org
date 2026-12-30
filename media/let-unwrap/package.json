@@ -1,0 +1,6 @@
+{
+  "name": "rescript-let-unwrap-video-tools",
+  "private": true,
+  "scripts": { "audio": "node make-audio.mjs" },
+  "dependencies": { "kokoro-js": "1.2.1" }
+}

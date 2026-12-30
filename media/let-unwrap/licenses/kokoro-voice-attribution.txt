@@ -1,0 +1,4 @@
+Narration: Kokoro-82M v1.0, af_heart voice, synthesized locally via kokoro-js 1.2.1.
+Model card and Apache-2.0 license: https://huggingface.co/hexgrad/Kokoro-82M
+ONNX model assets (not included here): https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+Original narration script and synth pulse are included in this project.

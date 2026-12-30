@@ -1,0 +1,44 @@
+WEBVTT
+
+00:00:00.275 --> 00:00:04.992
+Every call can fail. Why does the happy path look like a staircase?
+
+00:00:05.567 --> 00:00:09.243
+That’s what let unwrap is for. If the pattern matches, keep going.
+
+00:00:09.248 --> 00:00:11.651
+If it doesn’t, return the value right there.
+
+00:00:12.226 --> 00:00:15.771
+Fetch the user, decode the response, and check if they’re active.
+
+00:00:15.776 --> 00:00:18.656
+Same three steps, all at the same indentation.
+
+00:00:19.231 --> 00:00:22.993
+If decoding fails, that error goes straight back to the caller.
+
+00:00:22.998 --> 00:00:24.886
+The active check never runs.
+
+00:00:25.461 --> 00:00:29.802
+With Option, look up a contact, then their first email.
+
+00:00:29.807 --> 00:00:31.513
+Either lookup can return None.
+
+00:00:32.088 --> 00:00:36.130
+What the compiler emits: a tag check and a return.
+
+00:00:36.135 --> 00:00:37.700
+No extra helper call.
+
+00:00:38.275 --> 00:00:42.655
+The caller still has to handle the Error.
+
+00:00:43.230 --> 00:00:45.924
+let? works only with Result and Option.
+
+00:00:46.499 --> 00:00:49.394
+Unwrap the happy path. Keep the error. Move on.
+

@@ -1,0 +1,14 @@
+import {deepEqual, equal} from "node:assert/strict";
+import {getUser, getEmail} from "./Demo.res.mjs";
+import {steps} from "./users.mjs";
+deepEqual(await getUser("Ada"), {TAG: "Ok", _0: {name: "Ada"}});
+deepEqual(steps.splice(0), ["fetch", "decode", "active"]);
+deepEqual(await getUser("bad"), {TAG: "Error", _0: "Decode error"});
+deepEqual(steps.splice(0), ["fetch", "decode"]);
+deepEqual(await getUser("missing"), {TAG: "Error", _0: "Not found"});
+deepEqual(steps.splice(0), ["fetch"]);
+const contacts = [{emails: ["ADA@EXAMPLE.ORG"]}, {emails: []}];
+equal(getEmail(contacts, 0), "ada@example.org");
+equal(getEmail(contacts, 99), undefined);
+equal(getEmail(contacts, 1), undefined);
+console.log("Demo passed: Result and Option success, plus both Option early exits");
