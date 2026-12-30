@@ -268,7 +268,7 @@ type t = [
   | #"/docs/manual/generate-converters-accessors"
   | #"/docs/manual/import-export"
   | #"/docs/manual/import-from-export-to-js"
-  | #"/docs/manual/inlining-constants"
+  | #"/docs/manual/inlining"
   | #"/docs/manual/installation"
   | #"/docs/manual/interop-cheatsheet"
   | #"/docs/manual/interop-with-js-build-systems"

@@ -1,40 +1,64 @@
 ---
 id: "inline-decorator"
-keywords: ["inline", "decorator"]
-name: "@inline"
-summary: "This is the `@inline` decorator."
+keywords: ["inline", "inline(always)", "inline(never)", "decorator", "inlining"]
+name: "@inline / @inline(never)"
+summary: "Request or prevent compiler inlining of functions, or inline a constant."
 category: "decorators"
 ---
 
-The `@inline` decorator tells the compiler to inline its value
-in every place the binding is being used, rather than use a variable.
+Use `@inline` or `@inline(always)` to request function inlining. Use `@inline(never)` to keep the ReScript compiler from inlining a function. `@inline` can also substitute a literal constant at its use sites.
 
-### Example
+### Cross-Module Example
 
-<CodeTab labels={["ReScript", "JS Output"]}>
+In ReScript 13, eligible exported top-level functions can be inlined across modules. These are two separate source files:
 
-```res
-module Colors = {
-  @inline
-  let green = "green"
+`Helpers.res`:
 
-  @inline
-  let red = "red"
+```res file=Helpers.res
+@inline
+let countOrZero = count => switch count {
+| Some(count) => count
+| None => 0
 }
-
-let allowedColors = [Colors.green, Colors.red]
 ```
+
+`Main.res`:
+
+```res file=Main.res
+let displayCounts = (available, archived) => (
+  Helpers.countOrZero(available),
+  Helpers.countOrZero(archived),
+)
+```
+
+**Generated `Main.js` with `@inline`:**
 
 ```js
-let Colors = {};
+function displayCounts(available, archived) {
+  return [
+    available !== undefined ? available : 0,
+    archived !== undefined ? archived : 0,
+  ];
+}
 
-let allowedColors = ["green", "red"];
-
-export { Colors, allowedColors };
+export { displayCounts };
 ```
 
-</CodeTab>
+Compare this with the generated `Main.js` when you replace the annotation on `countOrZero` with `@inline(never)` or leave the annotation out:
+
+```js
+import * as Helpers from "./Helpers.js";
+
+function displayCounts(available, archived) {
+  return [Helpers.countOrZero(available), Helpers.countOrZero(archived)];
+}
+
+export { displayCounts };
+```
+
+The first output contains the helper's body twice, while the second keeps two function calls.
 
 ### References
 
-- [Inlining Constants](../docs/manual/inlining-constants.mdx)
+- [Inlining](../docs/manual/inlining.mdx)
+- [Inlining Constants](../docs/manual/inlining.mdx#inlining-constants)

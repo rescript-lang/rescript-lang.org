@@ -1,0 +1,184 @@
+---
+title: "Inlining"
+description: "Control function and constant inlining in ReScript"
+canonical: "/docs/manual/inlining"
+section: "Language Features"
+order: 13
+---
+
+# Inlining
+
+Inlining replaces a function call with the function's body at the call site. ReScript already inlines functions automatically when the compiler considers it appropriate. You can also use `@inline` to request inlining explicitly, or `@inline(never)` to prevent it.
+
+## Cross-Module Inlining
+
+In ReScript 13, eligible exported top-level functions annotated with `@inline` can be inlined across modules.
+
+To see the difference, create two separate source files in the same project.
+
+`Helpers.res`:
+
+```res
+let countOrZero = count => switch count {
+| Some(count) => count
+| None => 0
+}
+```
+
+`Main.res`:
+
+```res file=Main.res
+let displayCounts = (available, archived) => (
+  Helpers.countOrZero(available),
+  Helpers.countOrZero(archived),
+)
+```
+
+**Generated `Main.js` without `@inline`:**
+
+```js
+import * as Helpers from "./Helpers.js";
+
+function displayCounts(available, archived) {
+  return [Helpers.countOrZero(available), Helpers.countOrZero(archived)];
+}
+
+export { displayCounts };
+```
+
+Now add `@inline` to the helper in `Helpers.res`. Leave `Main.res` exactly as it is:
+
+```res file=Helpers.res
+@inline
+let countOrZero = count => switch count {
+| Some(count) => count
+| None => 0
+}
+```
+
+**Generated `Main.js` with `@inline`:**
+
+```js
+function displayCounts(available, archived) {
+  return [
+    available !== undefined ? available : 0,
+    archived !== undefined ? archived : 0,
+  ];
+}
+
+export { displayCounts };
+```
+
+Both calls have been replaced with the helper's body, and `Main.js` no longer needs to import `Helpers`. The definition of `countOrZero` itself still exists and is exported from `Helpers.js`; it's the code in the calling module that changes.
+
+## Controlling Function Inlining
+
+- `@inline` and `@inline(always)` request the same function inlining behavior, whenever possible.
+- `@inline(never)` disables the ReScript compiler's inlining of the function. Replace the annotation on `countOrZero` with `@inline(never)` and the original `Main.js` output, including both calls, is preserved.
+
+You can annotate a function's `let` binding or the function expression itself. Keeping calls intact can be useful when the shape of the generated JavaScript matters to a downstream transform. The JavaScript engine or bundler may still perform its own optimizations.
+
+### Function Interfaces
+
+Cross-module inlining works without additional compiler flags or a `.resi` file. If you use an interface, expose the function normally in `Helpers.resi`. Unlike inline constants, functions don't require an `@inline` annotation in their interface:
+
+```res file=Helpers.resi
+let countOrZero: option<int> => int
+```
+
+Many small standard library helpers are marked `@inline`, including option combinators such as `Option.isSome` and `Option.getOr`. You can use those APIs without adding any inlining annotations to your own code.
+
+## When Cross-Module Inlining Is Not Possible
+
+A function's body must be suitable for use outside its defining module. For instance, the following function depends on the module's own mutable settings:
+
+```res file=Limits.res
+type settings = {mutable defaultCount: int}
+let settings = {defaultCount: 0}
+
+@inline
+let countOrDefault = count => switch count {
+| Some(count) => count
+| None => settings.defaultCount
+}
+```
+
+The compiler reports warning 113 for this exported function, explaining that it uses `settings`, a value of its own module. A call in another module still uses the function as usual. Passing the default count as a parameter instead would make the helper independent of that binding.
+
+Other reasons include async functions, functions with a JavaScript directive, calls to externals with relative import paths, and functions that update a local ref or mutable record. The compiler may leave calls intact for other reasons too; an annotation does not guarantee that every use is inlined.
+
+If the annotation only exists for inlining within the defining module, you can suppress this specific warning with `@warning("-113")` on the binding.
+
+## Inlining Constants
+
+The same decorator can substitute a literal constant at its use sites. This is especially useful for build-time configuration or dead-code elimination in a JavaScript bundler.
+
+For example, consider this development-only log:
+
+```res
+@val external envMode: string = "process.env.NODE_ENV"
+
+let mode = "development"
+
+if envMode === mode {
+  Console.log("Dev-only code here!")
+}
+```
+
+**Generated JavaScript without `@inline`:**
+
+```js
+let mode = "development";
+
+if (process.env.NODE_ENV === mode) {
+  console.log("Dev-only code here!");
+}
+
+export { mode };
+```
+
+Add `@inline` to the constant binding:
+
+```res
+@val external envMode: string = "process.env.NODE_ENV"
+
+@inline let mode = "development"
+
+if envMode === mode {
+  Console.log("Dev-only code here!")
+}
+```
+
+**Generated JavaScript with `@inline`:**
+
+```js
+if (process.env.NODE_ENV === "development") {
+  console.log("Dev-only code here!");
+}
+
+let mode = "development";
+
+export { mode };
+```
+
+<div id="tips--tricks" className="scroll-mt-44" />
+
+When a bundler replaces `process.env.NODE_ENV` with `"production"`, the condition becomes `"production" === "development"`. The bundler can then remove the entire branch. The `mode` binding is still exported, but references use the literal. This is useful for JavaScript post-processing, not a way to make simple constant reads faster.
+
+### Constant Interfaces
+
+With interface files, include the literal in the interface declaration so ReScript callers can inline it across modules:
+
+```res file=BuildMode.res
+@inline let mode = "production"
+```
+
+```res file=BuildMode.resi
+@inline("production") let mode: string
+```
+
+The values in the implementation and interface must agree. ReScript supports inlining string, integer, float, boolean and bigint literals. Inline constant bindings can have explicit type annotations (for example, `@inline let count: int = 3`) and remain exported from their JavaScript modules if they are public.
+
+## When to Use It
+
+Prefer ordinary functions in most application code. Inlining a small helper may expose more opportunities for the optimizer, but duplicating a large function body can increase output size and compilation work. It also does not necessarily improve runtime performance: JavaScript engines have their own inliners. Inspect the emitted JavaScript and measure where performance matters.
